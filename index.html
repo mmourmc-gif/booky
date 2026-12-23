@@ -6704,13 +6704,16 @@
       }
 
       let discoveredModelsCache = null;
+      const modelPenaltyMap = new Map();
+      const deadModelsSet = new Set();
+
       async function getSmartModelChain(sampleKey) {
         const lastOk = localStorage.getItem('folio_last_working_model');
         const primary = FolioVault.getModel();
         if (!discoveredModelsCache && sampleKey) {
           try {
             const ctrl = new AbortController();
-            const t = setTimeout(() => ctrl.abort(), 6000);
+            const t = setTimeout(() => ctrl.abort(), 5000);
             const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(sampleKey)}`, { signal: ctrl.signal });
             clearTimeout(t);
             if (r.ok) {
@@ -6718,17 +6721,21 @@
               discoveredModelsCache = (d.models || [])
                 .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
                 .map(m => (m.name || '').replace(/^models\//, ''))
-                .filter(id => /(flash|helium|hydrogen)/i.test(id) && !/(tts|live|audio|image|embedding|aqa|pro|omni|2\.0|1\.5|2\.5-flash$)/i.test(id));
+                .filter(id => /(flash|helium|hydrogen)/i.test(id) && !/(tts|live|audio|image|embedding|aqa|pro|omni|2\.0|1\.5|2\.5-flash)/i.test(id));
             }
           } catch (_) {}
         }
 
+        const now = Date.now();
         const scoreModel = (id) => {
-          if (id === lastOk) return 100;
-          if (id === primary) return 90;
-          if (/3\.5-flash-lite|4-hydrogen|helium/i.test(id)) return 85;
-          if (/3\.6-flash|3\.5-flash|3\.7-flash|3\.8-flash/i.test(id)) return 80;
-          if (/3-flash-preview|3\.1-flash-lite|2\.5-flash-lite/i.test(id)) return 75;
+          if (deadModelsSet.has(id)) return -999;
+          const penUntil = modelPenaltyMap.get(id) || 0;
+          if (penUntil > now) return -100;
+          if (id === lastOk) return 120;
+          if (id === primary) return 92;
+          if (/3-flash-preview|3\.1-flash-lite|3\.5-flash-lite/i.test(id)) return 90;
+          if (/4-hydrogen|helium/i.test(id)) return 85;
+          if (/3\.6-flash|3\.5-flash|3\.7-flash|3\.8-flash/i.test(id)) return 78;
           if (/flash-lite-latest/i.test(id)) return 40;
           if (/flash-latest/i.test(id)) return 30;
           return 20;
@@ -6736,11 +6743,12 @@
 
         const pool = discoveredModelsCache && discoveredModelsCache.length
           ? [lastOk, ...discoveredModelsCache].filter(Boolean)
-          : [lastOk, primary, 'gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-helium', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-2.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest'].filter(Boolean);
+          : [lastOk, primary, 'gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-4-hydrogen', 'gemini-helium', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-flash-lite-latest'].filter(Boolean);
 
-        const uniqueSorted = Array.from(new Set(pool)).sort((a, b) => scoreModel(b) - scoreModel(a));
-        console.info('[Folio AI] 偵測可用模型順序:', uniqueSorted);
-        return uniqueSorted.slice(0, 14);
+        return Array.from(new Set(pool))
+          .filter(id => !deadModelsSet.has(id))
+          .sort((a, b) => scoreModel(b) - scoreModel(a))
+          .slice(0, 12);
       }
 
       async function callGeminiResilient(promptText, base64Images = [], temperature = 0.25) {
@@ -6749,7 +6757,7 @@
 
         const probeKey = FolioVault.getNextKey();
         const modelChain = await getSmartModelChain(probeKey);
-        const timeoutMs = base64Images.length > 0 ? 45000 : 30000;
+        const timeoutMs = base64Images.length > 0 ? 28000 : 16000;
 
         const parts = [{ text: promptText }];
         base64Images.forEach(b64 => {
@@ -6783,8 +6791,16 @@
                 lastErr = new Error(`${model} 觸發 429 限流`);
                 continue;
               }
-              if (res.status === 503 || res.status === 404 || res.status >= 500) {
-                console.warn(`[Folio AI] ${model} 回應 HTTP ${res.status}，嘗試下一模型`);
+              if (res.status === 404) {
+                deadModelsSet.add(model);
+                if (localStorage.getItem('folio_last_working_model') === model) {
+                  localStorage.removeItem('folio_last_working_model');
+                }
+                lastErr = new Error(`${model} 不可用 (404)`);
+                break;
+              }
+              if (res.status === 503 || res.status >= 500) {
+                modelPenaltyMap.set(model, Date.now() + 180000);
                 if (localStorage.getItem('folio_last_working_model') === model) {
                   localStorage.removeItem('folio_last_working_model');
                 }
@@ -6795,12 +6811,14 @@
               if (!res.ok) throw new Error((data.error && data.error.message) || `HTTP ${res.status}`);
               const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
               localStorage.setItem('folio_last_working_model', model);
+              modelPenaltyMap.delete(model);
               return JSON.parse(stripJsonFences(rawText));
             } catch (err) {
               if (timer) clearTimeout(timer);
               lastErr = err;
               if (err.name === 'AbortError') {
-                console.warn(`[Folio AI] ${model} 逾時 (${timeoutMs / 1000}s)，嘗試下一模型`);
+                modelPenaltyMap.set(model, Date.now() + 180000);
+                console.warn(`[Folio AI] ${model} 逾時 (${timeoutMs / 1000}s)，暫避 3 分鐘`);
                 break;
               }
             }
@@ -7120,17 +7138,14 @@ ${fullPlainProse}
         const s3a = await callGeminiResilient(stage3aPrompt, [], 0.35);
         const proposals = Array.isArray(s3a.proposals) ? s3a.proposals.slice(0, 4) : [];
 
-        // ---------------- STAGE 3b (Sequential Deep-Dive per Proposal) ----------------
+        // ---------------- STAGE 3b (2-Way Parallel Deep-Dive per Proposal) ----------------
         const compiledNotes = [];
         (s2.grammarNotes || []).forEach(gn => {
           compiledNotes.push({ ...buildStyledNoteObject(gn), anchorPhrase: gn.anchorPhrase });
         });
 
-        for (let i = 0; i < proposals.length; i++) {
-          const prop = proposals[i];
-          const pct = 66 + Math.round(((i + 1) / Math.max(1, proposals.length)) * 22);
-          updateJob({ stageLabel: `Stage 3b/4：深挖編註 (${i + 1}/${proposals.length}) ${prop.topic}`, progressPct: pct });
-
+        let completed3b = 0;
+        const build3bTask = async (prop, i) => {
           const stage3bPrompt = `書籍：《${meta.title}》（作者：${meta.author}）。
 本頁完整原文（供核對脈絡，嚴禁杜撰）：
 """
@@ -7170,9 +7185,19 @@ ${prop.preferredType === 'hud' ? `{
 }`}`;
 
           const cardRaw = await callGeminiResilient(stage3bPrompt, [], 0.32);
+          completed3b++;
+          const pct = 66 + Math.round((completed3b / Math.max(1, proposals.length)) * 22);
+          updateJob({ stageLabel: `Stage 3b/4：深挖編註 (${completed3b}/${proposals.length}) ${prop.topic}`, progressPct: pct });
           const built = buildStyledNoteObject(cardRaw);
           built.anchorPhrase = prop.anchorPhrase;
-          compiledNotes.push(built);
+          return built;
+        };
+
+        for (let i = 0; i < proposals.length; i += 2) {
+          const batch = proposals.slice(i, i + 2);
+          updateJob({ stageLabel: `Stage 3b/4：雙路深挖編註 (${Math.min(i + batch.length, proposals.length)}/${proposals.length})...`, progressPct: 66 + Math.round((i / Math.max(1, proposals.length)) * 22) });
+          const results = await Promise.all(batch.map((p, idx) => build3bTask(p, i + idx)));
+          compiledNotes.push(...results);
         }
 
         // ---------------- STAGE 4 ----------------
@@ -7228,8 +7253,18 @@ ${prop.preferredType === 'hud' ? `{
             toc: updatedToc
           });
         } catch (cloudSaveErr) {
-          console.warn('Cloud savePage failed (saved locally):', cloudSaveErr);
-          showToast('已寫入本機書冊（雲端同步失敗：' + cloudSaveErr.message + '）', 4000);
+          if (String(cloudSaveErr.message || '').includes('書籍不存在')) {
+            try {
+              await FolioCloud.post('createBook', { book: bookObj });
+              showToast(`已將《${meta.title}》補登並同步至 Google Drive！`);
+            } catch (healErr) {
+              console.warn('Auto-heal createBook failed:', healErr);
+              showToast('已寫入本機書冊（雲端補登失敗：' + healErr.message + '）', 4000);
+            }
+          } else {
+            console.warn('Cloud savePage failed (saved locally):', cloudSaveErr);
+            showToast('已寫入本機書冊（雲端同步失敗：' + cloudSaveErr.message + '）', 4000);
+          }
         }
 
         await loadBookIntoReader(job.bookId, pageIndex);
