@@ -4031,14 +4031,16 @@
 
     /* Stronger Visible Warm Crayon Stroke */
     .heart-crayon-mark {
-      background: linear-gradient(103deg, rgba(214,40,40,0.06) 1%, rgba(244,196,48,0.34) 12%, rgba(243,146,0,0.24) 55%, rgba(214,40,40,0.22) 95%, rgba(214,40,40,0.04) 99%);
+      background: linear-gradient(103deg, rgba(244,196,48,0.24) 1%, rgba(244,196,48,0.58) 14%, rgba(243,146,0,0.42) 55%, rgba(214,40,40,0.34) 95%, rgba(214,40,40,0.16) 99%);
+      border-bottom: 1.5px solid rgba(214, 40, 40, 0.58);
       box-decoration-break: clone;
       -webkit-box-decoration-break: clone;
       padding: 0.5px 2px;
       border-radius: 3px;
     }
     [data-theme="dark"] .heart-crayon-mark {
-      background: linear-gradient(103deg, rgba(247,202,54,0.12) 2%, rgba(247,202,54,0.28) 50%, rgba(235,59,46,0.24) 96%);
+      background: linear-gradient(103deg, rgba(247,202,54,0.25) 2%, rgba(247,202,54,0.44) 50%, rgba(235,59,46,0.36) 96%);
+      border-bottom: 1.5px solid rgba(247, 202, 54, 0.68);
     }
 
     .user-note-anchor {
@@ -4757,7 +4759,7 @@
           <span id="cap-carryover-hint" style="font-size:10.5px;color:var(--ink-faint);">跨頁緩衝：無待銜接句段</span>
           <label class="studio-switch" style="font-size:10.5px;color:var(--accent-blue);">
             <input id="cap-hq-toggle" type="checkbox" />
-            <span>高品質研習（啟用 Google 實查驗證來源與細緻圖表，耗時較久）</span>
+            <span>深度模式（逐詞 Google 實查原句、深度推理與嚴謹學術校核，耗時較久）</span>
           </label>
         </div>
         <div class="studio-row-inline">
@@ -4803,6 +4805,9 @@
       <button id="jelly-hit-prev" class="jelly-icon-btn" type="button" style="width:22px;height:22px;" data-tip="上一個結果" data-tip-repeat="true">▲</button>
       <button id="jelly-hit-next" class="jelly-icon-btn" type="button" style="width:22px;height:22px;" data-tip="下一個結果" data-tip-repeat="true">▼</button>
     </div>
+    <button id="jelly-deep-btn" class="jelly-icon-btn" type="button" aria-pressed="false" style="display:none;" data-tip="深度模式：關閉（點擊開啟實查深度推理）">
+      <span style="font-size:9px;font-weight:700;">深</span>
+    </button>
     <button id="jelly-ask-page-btn" class="jelly-icon-btn" type="button" style="display:none;" data-tip="針對目前整頁內容向 AI 提問">
       <svg viewBox="0 0 16 16"><rect x="3" y="2.5" width="10" height="11" rx="1"/><line x1="5.5" y1="6" x2="10.5" y2="6"/><line x1="5.5" y1="9" x2="9" y2="9"/></svg>
     </button>
@@ -4870,9 +4875,15 @@
         <label for="ask-custom-input">自由輸入問題或補充指示（可與上方按鈕並用）</label>
         <textarea id="ask-custom-input" class="studio-textarea" placeholder="例如：這段提到的礦物顏料在十八世紀的真實價格與產地是哪裡？"></textarea>
       </div>
-      <div class="studio-row-inline" style="justify-content:flex-end;">
-        <button class="studio-btn" type="button" data-close-modal="ask-ai-modal">取消</button>
-        <button id="ask-submit-btn" class="studio-btn is-primary" type="button">送出至工作佇列</button>
+      <div class="studio-row-inline" style="justify-content:space-between;align-items:center;gap:8px;">
+        <label class="studio-switch" style="font-size:10.5px;color:var(--accent-blue);">
+          <input id="ask-deep-mode" type="checkbox" />
+          <span>深度模式（啟用深度推理與 Google 實查驗證，耗時較久）</span>
+        </label>
+        <div class="studio-row-inline">
+          <button class="studio-btn" type="button" data-close-modal="ask-ai-modal">取消</button>
+          <button id="ask-submit-btn" class="studio-btn is-primary" type="button">送出至工作佇列</button>
+        </div>
       </div>
     </div>
   </div>
@@ -5680,6 +5691,7 @@
             const keep = f === activeLeftFace || f === activeRightFace;
             f.classList.toggle('is-visible-face', keep);
           });
+          if (typeof applyPageFiltersToDom === 'function') applyPageFiltersToDom();
           updateBookExtensionHeight();
           rebuildActiveLeaderLines();
           if (magEnabled) refreshMagnifierClone();
@@ -5771,6 +5783,7 @@
           currentIdx = targetSpread;
           applyLeafLayout(targetSpread, false);
         }
+        if (typeof applyPageFiltersToDom === 'function') applyPageFiltersToDom();
         updateTocCurrent();
       }
 
@@ -5864,38 +5877,62 @@
         if (gridRect.width === 0) return;
 
         const side = surface.dataset.side || 'left';
+        const seenKeys = new Set();
+        const items = [];
         surface.querySelectorAll('.annot-anchor[data-anchor]').forEach(anchor => {
           const key = anchor.dataset.anchor;
-          if (!st.revealed.has(`${side}:${key}`)) return;
+          if (seenKeys.has(key) || !st.revealed.has(`${side}:${key}`)) return;
           const card = surface.querySelector(`.annot-item[data-for="${key}"]`);
           const textCol = anchor.closest('.text-column');
           if (!card || !textCol || card.classList.contains('is-hidden')) return;
+          seenKeys.add(key);
 
           const aRect = anchor.getBoundingClientRect();
           const cRect = card.getBoundingClientRect();
           const tRect = textCol.getBoundingClientRect();
-
           const y1 = aRect.bottom - gridRect.top + 1.5;
           const yEnd = cRect.top - gridRect.top + Math.min(18, cRect.height * 0.3);
+          const x1 = !isRightPage ? (aRect.left - gridRect.left + 2) : (aRect.right - gridRect.left - 2);
+          const xEnd = !isRightPage ? (cRect.right - gridRect.left + 6) : (cRect.left - gridRect.left - 6);
+          const gutterStart = !isRightPage ? (xEnd + 6) : (tRect.right - gridRect.left + 6);
+          const gutterEnd = !isRightPage ? (tRect.left - gridRect.left - 6) : (xEnd - 6);
+          items.push({ key, x1, xEnd, y1, yEnd, gutterStart, gutterEnd });
+        });
 
-          let x1, xEnd, midX;
-          if (!isRightPage) {
-            x1 = aRect.left - gridRect.left + 2;
-            xEnd = cRect.right - gridRect.left + 6;
-            midX = Math.max(xEnd + 8, tRect.left - gridRect.left - 14);
-          } else {
-            x1 = aRect.right - gridRect.left - 2;
-            xEnd = cRect.left - gridRect.left - 6;
-            midX = Math.min(xEnd - 8, tRect.right - gridRect.left + 14);
+        items.sort((a, b) => a.y1 - b.y1);
+        const total = items.length;
+        const usedY1 = [];
+        const usedYEnd = [];
+
+        items.forEach((it, idx) => {
+          let y1 = it.y1;
+          for (const py of usedY1) {
+            if (Math.abs(y1 - py) < 6) y1 = py + 4.5;
           }
+          usedY1.push(y1);
 
+          let yEnd = it.yEnd;
+          for (const pe of usedYEnd) {
+            if (Math.abs(yEnd - pe) < 6) yEnd = pe + 4.5;
+          }
+          usedYEnd.push(yEnd);
+
+          const gMin = Math.min(it.gutterStart, it.gutterEnd);
+          const gMax = Math.max(it.gutterStart, it.gutterEnd);
+          const span = Math.max(8, gMax - gMin);
+          const frac = total <= 1 ? 0.5 : (0.18 + (0.64 * idx) / (total - 1));
+          const midX = gMin + span * frac;
+
+          const x1 = it.x1;
+          const xEnd = it.xEnd;
           const dy = yEnd - y1;
-          const chamfer = Math.min(9, Math.abs(dy) * 0.4);
+          const chamfer = Math.min(8, Math.abs(dy) * 0.38);
           const signY = dy >= 0 ? 1 : -1;
           const dirX = xEnd < x1 ? -1 : 1;
+          const key = it.key;
 
-          const d = Math.abs(dy) < 6
-            ? `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${xEnd.toFixed(1)} ${yEnd.toFixed(1)}`
+          const d = Math.abs(dy) < 5
+            ? `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${xEnd.toFixed(1)} ${y1.toFixed(1)}`
             : `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${(midX - dirX * chamfer).toFixed(1)} ${y1.toFixed(1)} L ${midX.toFixed(1)} ${(y1 + signY * chamfer).toFixed(1)} L ${midX.toFixed(1)} ${(yEnd - signY * chamfer).toFixed(1)} L ${(midX + dirX * chamfer).toFixed(1)} ${yEnd.toFixed(1)} L ${xEnd.toFixed(1)} ${yEnd.toFixed(1)}`;
 
           const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -7791,7 +7828,8 @@
         MODEL: 'folio_gemini_model',
         API_KEYS: 'folio_gemini_keys',
         BACKUP_SCANS: 'folio_backup_scans',
-        LOCAL_BOOKS: 'folio_local_books_cache'
+        LOCAL_BOOKS: 'folio_local_books_cache',
+        DELETED_IDS: 'folio_deleted_book_ids'
       };
 
       const toastEl = document.getElementById('folio-toast');
@@ -7916,17 +7954,37 @@
         activeBookId: null,
         booksById: new Map(),
         pipelineQueue: [],
+        getDeletedIds() {
+          try {
+            const arr = JSON.parse(localStorage.getItem(LS_KEYS.DELETED_IDS) || '[]');
+            return new Set(Array.isArray(arr) ? arr : []);
+          } catch (_) { return new Set(); }
+        },
+        markDeletedId(bookId) {
+          if (!bookId) return;
+          const set = this.getDeletedIds();
+          set.add(bookId);
+          try { localStorage.setItem(LS_KEYS.DELETED_IDS, JSON.stringify(Array.from(set))); } catch (_) {}
+        },
+        unmarkDeletedId(bookId) {
+          if (!bookId) return;
+          const set = this.getDeletedIds();
+          set.delete(bookId);
+          try { localStorage.setItem(LS_KEYS.DELETED_IDS, JSON.stringify(Array.from(set))); } catch (_) {}
+        },
         loadLocalCache() {
           try {
+            const del = this.getDeletedIds();
             const cached = JSON.parse(localStorage.getItem(LS_KEYS.LOCAL_BOOKS) || '[]');
             if (Array.isArray(cached)) {
-              this.index = cached.filter(b => b && b.bookId && b.bookId !== 'undefined');
+              this.index = cached.filter(b => b && b.bookId && b.bookId !== 'undefined' && !del.has(b.bookId));
             }
           } catch (_) {}
         },
         saveLocalCache() {
           try {
-            this.index = this.index.filter(b => b && b.bookId && b.bookId !== 'undefined');
+            const del = this.getDeletedIds();
+            this.index = this.index.filter(b => b && b.bookId && b.bookId !== 'undefined' && !del.has(b.bookId));
             localStorage.setItem(LS_KEYS.LOCAL_BOOKS, JSON.stringify(this.index));
           } catch (_) {}
         },
@@ -8124,15 +8182,27 @@
 
       async function syncCloudLibraryIndex() {
         const res = await FolioCloud.get('getLibraryIndex');
-        const cloudBooks = Array.isArray(res.books)
+        const deletedSet = FolioLibraryState.getDeletedIds();
+        const rawCloud = Array.isArray(res.books)
           ? res.books.filter(b => b && b.bookId && b.bookId !== 'undefined')
           : [];
-        if (cloudBooks.length > 0) {
-          const merged = new Map();
-          FolioLibraryState.index.forEach(b => { if (b && b.bookId) merged.set(b.bookId, b); });
-          cloudBooks.forEach(b => merged.set(b.bookId, b));
-          FolioLibraryState.index = Array.from(merged.values());
-        }
+        rawCloud.forEach(b => {
+          if (deletedSet.has(b.bookId)) {
+            FolioCloud.post('deleteBook', { bookId: b.bookId }).catch(() => {});
+          }
+        });
+        const cloudBooks = rawCloud.filter(b => !deletedSet.has(b.bookId));
+        const localUnsynced = FolioLibraryState.index.filter(
+          b => b && b.bookId && b._localOnly && !deletedSet.has(b.bookId) && !cloudBooks.some(c => c.bookId === b.bookId)
+        );
+        const validIds = new Set([...cloudBooks, ...localUnsynced].map(b => b.bookId));
+        FolioLibraryState.index.forEach(b => {
+          if (b && b.bookId && !validIds.has(b.bookId)) {
+            FolioLibraryState.booksById.delete(b.bookId);
+            try { localStorage.removeItem('folio_book_data_' + b.bookId); } catch (_) {}
+          }
+        });
+        FolioLibraryState.index = [...cloudBooks, ...localUnsynced];
         FolioLibraryState.saveLocalCache();
         refreshCaptureBookDropdown();
         if (typeof renderBookshelfGridFn === 'function') renderBookshelfGridFn(FolioLibraryState.index);
@@ -8361,6 +8431,7 @@
             totalPages: 0,
             lastReadPageIndex: 0,
             isCompleted: false,
+            _localOnly: Boolean(cloudWarn),
             driveFileId: (res && res.driveFileId) || '',
             updatedAt: new Date().toISOString()
           };
@@ -8861,7 +8932,7 @@
       const modelPenaltyMap = new Map();
       const deadModelsSet = new Set();
 
-      async function getSmartModelChain(sampleKey) {
+      async function getSmartModelChain(sampleKey, deepMode = false) {
         const lastOk = localStorage.getItem('folio_last_working_model');
         const primary = FolioVault.getModel();
         if (!discoveredModelsCache && sampleKey) {
@@ -8875,7 +8946,7 @@
               discoveredModelsCache = (d.models || [])
                 .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
                 .map(m => (m.name || '').replace(/^models\//, ''))
-                .filter(id => /(flash|helium|hydrogen)/i.test(id) && !/(tts|live|audio|image|embedding|aqa|pro|omni|2\.0|1\.5|2\.5-flash)/i.test(id));
+                .filter(id => /(flash|pro|helium|hydrogen|carbon)/i.test(id) && !/(tts|live|audio|image|embedding|aqa|omni|2\.0|1\.5)/i.test(id));
             }
           } catch (_) {}
         }
@@ -8885,11 +8956,19 @@
           if (deadModelsSet.has(id)) return -999;
           const penUntil = modelPenaltyMap.get(id) || 0;
           if (penUntil > now) return -100;
+          if (deepMode) {
+            if (/2\.5-pro|3-pro|4-carbon/i.test(id)) return 130;
+            if (/2\.5-flash(?!.*lite)|3-flash|4-hydrogen|3\.6-flash|3\.8-flash/i.test(id)) return 115;
+            if (id === primary) return 105;
+            if (/lite/i.test(id)) return 35;
+            return 60;
+          }
           if (id === lastOk) return 120;
           if (id === primary) return 92;
           if (/3-flash-preview|3\.1-flash-lite|3\.5-flash-lite/i.test(id)) return 90;
           if (/4-hydrogen|helium/i.test(id)) return 85;
           if (/3\.6-flash|3\.5-flash|3\.7-flash|3\.8-flash/i.test(id)) return 78;
+          if (/pro|carbon/i.test(id)) return 30;
           if (/flash-lite-latest/i.test(id)) return 40;
           if (/flash-latest/i.test(id)) return 30;
           return 20;
@@ -8897,7 +8976,18 @@
 
         const pool = discoveredModelsCache && discoveredModelsCache.length
           ? [lastOk, ...discoveredModelsCache].filter(Boolean)
-          : [lastOk, primary, 'gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-4-hydrogen', 'gemini-helium', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-flash-lite-latest'].filter(Boolean);
+          : [
+              lastOk,
+              primary,
+              'gemini-2.5-pro',
+              'gemini-2.5-flash',
+              'gemini-3-flash-preview',
+              'gemini-4-hydrogen',
+              'gemini-helium',
+              'gemini-3.6-flash',
+              'gemini-3.5-flash-lite',
+              'gemini-flash-lite-latest'
+            ].filter(Boolean);
 
         return Array.from(new Set(pool))
           .filter(id => !deadModelsSet.has(id))
@@ -8905,13 +8995,16 @@
           .slice(0, 12);
       }
 
-      async function callGeminiResilient(promptText, base64Images = [], temperature = 0.25) {
+      async function callGeminiResilient(promptText, base64Images = [], temperature = 0.25, opts = {}) {
         const keys = FolioVault.getKeys();
         if (!keys.length) throw new Error('請先在設定中新增至少一把 Gemini API Key');
 
+        const deepMode = Boolean(opts && opts.deepMode);
         const probeKey = FolioVault.getNextKey();
-        const modelChain = await getSmartModelChain(probeKey);
-        const timeoutMs = base64Images.length > 0 ? 28000 : 16000;
+        const modelChain = await getSmartModelChain(probeKey, deepMode);
+        const timeoutMs = deepMode
+          ? (base64Images.length > 0 ? 55000 : 48000)
+          : (base64Images.length > 0 ? 28000 : 18000);
 
         const parts = [{ text: promptText }];
         base64Images.forEach(b64 => {
@@ -8926,19 +9019,30 @@
             const key = kTry === 0 && model === modelChain[0] ? probeKey : FolioVault.getNextKey();
             const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
             let timer = null;
-            try {
+            const doPost = async (useThinking) => {
               const ctrl = new AbortController();
               timer = setTimeout(() => ctrl.abort(), timeoutMs);
+              const genCfg = { responseMimeType: 'application/json', temperature };
+              if (useThinking && /(2\.5|3-|pro|4-|hydrogen|carbon)/i.test(model) && !/lite/i.test(model)) {
+                genCfg.thinkingConfig = { thinkingBudget: 4096 };
+              }
               const res = await fetch(url, {
                 method: 'POST',
                 signal: ctrl.signal,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                   contents: [{ role: 'user', parts }],
-                  generationConfig: { responseMimeType: 'application/json', temperature }
+                  generationConfig: genCfg
                 })
               });
               clearTimeout(timer);
+              return res;
+            };
+            try {
+              let res = await doPost(deepMode);
+              if (res.status === 400 && deepMode) {
+                res = await doPost(false);
+              }
 
               if (res.status === 429) {
                 FolioVault.markRateLimited(key, 45);
@@ -8963,7 +9067,9 @@
               }
               const data = await res.json();
               if (!res.ok) throw new Error((data.error && data.error.message) || `HTTP ${res.status}`);
-              const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+              const resParts = data.candidates?.[0]?.content?.parts || [];
+              const textPart = [...resParts].reverse().find(p => typeof p.text === 'string' && !p.thought) || resParts[0];
+              const rawText = (textPart && textPart.text) || '{}';
               localStorage.setItem('folio_last_working_model', model);
               modelPenaltyMap.delete(model);
               return JSON.parse(stripJsonFences(rawText));
@@ -8982,21 +9088,33 @@
       }
 
       // 2-Step Grounded Google Search Verification (Step A: Search w/o JSON mode -> Step B: Extract real URLs + Structured JSON)
-      async function callGeminiGrounded(researchPrompt, jsonFormatPromptBuilder, temperature = 0.25) {
+      async function callGeminiGrounded(researchPrompt, jsonFormatPromptBuilder, temperature = 0.2, opts = {}) {
+        const deepMode = Boolean(opts && opts.deepMode);
         const keys = FolioVault.getKeys();
-        if (!keys.length) return { data: await callGeminiResilient(jsonFormatPromptBuilder('', []), [], temperature), sources: [] };
+        if (!keys.length) {
+          return {
+            data: await callGeminiResilient(jsonFormatPromptBuilder('', []), [], temperature, { deepMode }),
+            sources: [],
+            rawSearchText: ''
+          };
+        }
 
         const probeKey = FolioVault.getNextKey();
-        const modelChain = await getSmartModelChain(probeKey);
+        const modelChain = await getSmartModelChain(probeKey, deepMode);
+        const searchTimeout = deepMode ? 45000 : 24000;
         let groundedText = '';
         let verifiedSources = [];
 
-        for (const model of modelChain.slice(0, 5)) {
+        for (const model of modelChain.slice(0, 6)) {
           const key = FolioVault.getNextKey();
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
-          try {
+          const runSearch = async (useThinking) => {
             const ctrl = new AbortController();
-            const timer = setTimeout(() => ctrl.abort(), 20000);
+            const timer = setTimeout(() => ctrl.abort(), searchTimeout);
+            const genCfg = { temperature: 0.15 };
+            if (useThinking && /(2\.5|3-|pro|4-|hydrogen|carbon)/i.test(model) && !/lite/i.test(model)) {
+              genCfg.thinkingConfig = { thinkingBudget: 3072 };
+            }
             const res = await fetch(url, {
               method: 'POST',
               signal: ctrl.signal,
@@ -9004,19 +9122,24 @@
               body: JSON.stringify({
                 contents: [{ role: 'user', parts: [{ text: researchPrompt }] }],
                 tools: [{ google_search: {} }],
-                generationConfig: { temperature: 0.2 }
+                generationConfig: genCfg
               })
             });
             clearTimeout(timer);
+            return res;
+          };
+          try {
+            let res = await runSearch(deepMode);
+            if (res.status === 400 && deepMode) res = await runSearch(false);
             if (!res.ok) continue;
             const d = await res.json();
             const cand = d.candidates?.[0];
-            groundedText = (cand?.content?.parts || []).map(p => p.text || '').join('\n').trim();
+            groundedText = (cand?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('\n').trim();
             const chunks = cand?.groundingMetadata?.groundingChunks || [];
             verifiedSources = chunks
               .filter(c => c.web && c.web.uri)
               .map(c => ({ title: c.web.title || '查證來源', url: c.web.uri }))
-              .slice(0, 4);
+              .slice(0, 5);
             if (groundedText) break;
           } catch (_) {}
         }
@@ -9024,9 +9147,10 @@
         const formattedJson = await callGeminiResilient(
           jsonFormatPromptBuilder(groundedText, verifiedSources),
           [],
-          temperature
+          temperature,
+          { deepMode }
         );
-        return { data: formattedJson, sources: verifiedSources };
+        return { data: formattedJson, sources: verifiedSources, rawSearchText: groundedText };
       }
 
       function escapeHtml(str) {
@@ -9437,15 +9561,16 @@
           if (cIdx === 0) firstCreatedPageIdx = pageIndex;
           const prefixProgress = Math.round((cIdx / totalChunks) * 65);
 
-          // ---------------- STAGE 2 ----------------
+          // ---------------- STAGE 2a: Classify & Extract Targets ----------------
+          const isDeep = Boolean(job.highQuality);
           updateJob({
             stageLabel: totalChunks > 1
-              ? `分頁 ${cIdx + 1}/${totalChunks} · Stage 2/4：典籍引據詞彙與句構剖析...`
-              : 'Stage 2/4：建構典籍引據詞彙與句構剖析...',
-            progressPct: 30 + prefixProgress
+              ? `分頁 ${cIdx + 1}/${totalChunks} · Stage 2a/4：篩選單字與句法標的...`
+              : 'Stage 2a/4：篩選單字與句法標的...',
+            progressPct: 28 + prefixProgress
           });
 
-          const stage2Prompt = `書籍：《${meta.title}》（作者：${meta.author}，語言：${meta.language}）。
+          const stage2aPrompt = `書籍：《${meta.title}》（作者：${meta.author}，語言：${meta.language}）。
 本頁原文：
 """
 ${chunkProse}
@@ -9453,76 +9578,115 @@ ${chunkProse}
 讀者黃筆劃記單字：${JSON.stringify(s1.highlightedWords || [])}
 讀者青筆劃記句段：${JSON.stringify(s1.highlightedSentences || [])}
 
-【語感與學術原則】：
-- 請具備「正經嚴肅的博物館冷面幽默感（Deadpan scholarly wit）」，禁止空洞形容詞（如「耐人尋味」「令人驚嘆」「優美」「極具深度」）。
-- 每個詞彙的例證必須「引經據典」，且**絕對不可引用本書《${meta.title}》或本頁自身的句子**！必須從**《${meta.title}》以外**的真實歷史文獻、文學名著、辭書或科學典籍中提取「原文原句」＋「繁中翻譯句」＋「外部出處著作與作者」＋「1-2句該典故之歷史背景介紹」（嚴禁自己造假句子）。
-- etymGrammar 必須講清楚字根拆分、詞性流變或為何在該句產生此文法作用。
-
-請嚴格回傳 JSON：
+請先「分類篩選」本頁值得建構四階註釋的單字（含黃筆劃記單字與關鍵難詞，共 3~6 個）與 1~2 條關鍵句構解析標的（暫不寫釋義與引文）。
+嚴格回傳單一 JSON：
 {
-  "lexiconItems": [
-    {
-      "key": "純英數camelCase識別碼",
-      "surfaceWord": "本頁原文中確實存在的拼寫（大小寫不拘）",
-      "zhWord": "精確繁中詞義（3-8字）",
-      "enDef": "${isChinese ? '字義本源或精簡英文對譯（1句）' : 'Concise exact English gloss (1 sentence)'}",
-      "enDefZh": "上述 enDef 釋義之完整繁體中文翻譯（1句，讓讀者直接對照看懂英文解釋）",
-      "etym": "詞根與詞源路徑（如 PIE *bhleg- -> Lat. flamma -> O.Fr.）",
-      "etymZh": "詞性與語源簡標",
-      "etymGrammar": "具體拆解詞綴結構、字義轉折歷史與本句文法功能（35-65字繁中）",
-      "citeOrig": "引用真實典籍或名著之原文原句（須附真實原文，不可編造）",
-      "citeZh": "上述原文句之精確繁體中文翻譯",
-      "citeSource": "著作名稱 · 作者（年份或朝代）",
-      "citeContext": "簡述此引文之歷史或文本背景（25-45字繁中）"
-    }
+  "lexiconTargets": [
+    { "key": "純英數camelCase識別碼", "surfaceWord": "本頁原文中確實存在的拼寫（大小寫不拘）" }
   ],
-  "grammarNotes": [
-    {
-      "key": "gram1",
-      "anchorPhrase": "原文中確實存在的3~6字片段",
-      "category": "grammar_etymology",
-      "type": "classical",
-      "enHead": "SYNTAX · ",
-      "zhHead": "具體句構／修辭緣由",
-      "body": "清楚交代為什麼作者在此處選擇這種時態、倒裝、虛擬語氣或用典，及其時代語言習慣（90-140字繁中，帶一絲冷靜精準的幽默洞察）"
-    }
+  "grammarTargets": [
+    { "key": "gram1", "anchorPhrase": "原文中確實存在的3~6字片段", "focus": "待解析的具體時態、修辭或句法重點" }
   ]
 }`;
+          const s2a = await callGeminiResilient(stage2aPrompt, [], 0.15, { deepMode: isDeep });
+          const lexTargets = Array.isArray(s2a.lexiconTargets) ? s2a.lexiconTargets.slice(0, 6) : [];
+          const gramTargets = Array.isArray(s2a.grammarTargets) ? s2a.grammarTargets.slice(0, 2) : [];
 
-          let s2;
-          let stage2Sources = [];
-          if (job.highQuality) {
-            updateJob({ stageLabel: `高品質研習 · Stage 2 Google Search 核對真實典籍引文中...`, progressPct: 34 + prefixProgress });
-            const groundedS2 = await callGeminiGrounded(
-              `針對書籍《${meta.title}》（${meta.author}）本頁原文：\n${chunkProse}\n請利用搜尋查證其中核心生難詞（含 ${JSON.stringify(s1.highlightedWords || [])}）之真實詞源與在「本書以外的真實歷史文獻／權威典籍」中的確切原句出處（絕不可捏造例句）。`,
-              (facts) => `${stage2Prompt}\n\n【Google 實查核對資料（請優先採用已核對之真實引文與出處）】：\n${facts || '請嚴格只引用確知存在之真實典籍，不可虛構。'}`,
-              0.2
-            );
-            s2 = groundedS2.data;
-            stage2Sources = groundedS2.sources || [];
+          // ---------------- STAGE 2b: Per-Word Independent Verbatim Research ----------------
+          const lexiconMap = {};
+          const researchSingleWord = async (target, wIdx) => {
+            if (!target || !target.surfaceWord) return;
+            updateJob({
+              stageLabel: `Stage 2b/4 (${wIdx + 1}/${lexTargets.length})：${isDeep ? '深度檢索核對' : '查證'}「${target.surfaceWord}」原典用例...`,
+              progressPct: 30 + prefixProgress + Math.round(((wIdx + 1) / Math.max(1, lexTargets.length)) * 14)
+            });
+
+            const verbatimSearchPrompt = `【任務目標】
+針對目標單字「${target.surfaceWord}」（語言：${meta.language}；目前出現在《${meta.title}》語境中，但**嚴禁引用《${meta.title}》本身或本頁句子**），請為我尋找一個 100% 真實存在於經典文學、歷史文獻或權威詞典（如 Project Gutenberg、Wikiquote、OED 或權威文學資料庫）中的原句作為例句。
+
+【嚴格執行程序】
+1. 必須先檢索：務必使用搜尋工具查證「${target.surfaceWord}」的真實用例與字源，切勿僅憑記憶生成。
+2. 逐字照抄（Verbatim）：引用的原文句子必須與原作一字不差（包含標點符號），嚴禁自行改寫、刪減或拼湊不同段落；若原句過長，僅可使用刪節號 ... 省略中間部分。
+3. 允許詞形變化：若找不到完全相同拼法，可用其詞根或時態變化（如原型、過去式、分詞），但引文中必須如實呈現原作拼法。
+4. 提供精確座標：出處必須包含「作者、作品名稱、出版年份」，並盡可能附上具體章節、卷數或篇名（例如 Chapter 3 或 Book IV）。
+5. 寧缺勿濫原則：如果經過搜尋後，無法確認該引文是否為百分之百的原作原句，請直接回覆「無法確認真實原句」，嚴禁為了滿足格式而自行編造類似古典風格的句子。
+
+請按以下項目列出查證結果（不可編造）：
+- 目標單字：[實際出現在引文中的詞形]
+- 真實原句：「[一字不差的原文原句，或直接寫：無法確認真實原句]」
+- 精確出處：《作品》, 作者, 年份 — 具體章節/篇名
+- 語境與詞源重點：[該原作中的情境與字源]`;
+
+            const formatSingleWordPrompt = (verifiedFacts) => `書籍：《${meta.title}》（作者：${meta.author}，語言：${meta.language}）。
+本頁語境片段："""${chunkProse.slice(0, 600)}"""
+目前專注單字：「${target.surfaceWord}」
+${verifiedFacts ? `\n【檢索核對結果（必須 100% 依此核對，禁止加入未在檢索結果中確認之原句）】:\n${verifiedFacts}\n` : ''}
+請整理「${target.surfaceWord}」的四階學術詞彙註釋（冷靜節制、具博物館冷幽默但不浮誇）。
+【鐵律】：
+- citeOrig 必須逐字照抄檢索確認之真實原句（嚴禁引用《${meta.title}》）；若檢索結果寫「無法確認真實原句」或無把握確認一字不差，citeOrig 請務必填「無法確認真實原句」，citeZh 填「」，citeSource 填「」，citeContext 填「經檢索未確認百分百逐字吻合之外部典籍原句，依寧缺勿濫原則不予採錄。」。
+- etymGrammar 須講清字根拆分、詞性演變及本句文法功能（35-65字繁中）。
+
+嚴格回傳單一 JSON 物件：
+{
+  "zhWord": "精確繁中詞義（3-8字）",
+  "enDef": "${isChinese ? '字義本源或精簡英文對譯（1句）' : 'Concise exact English gloss (1 sentence)'}",
+  "enDefZh": "上述 enDef 之完整繁體中文翻譯（1句）",
+  "etym": "詞根與詞源路徑（如 PIE *bhleg- -> Lat. -> O.Fr.）",
+  "etymZh": "詞性與語源簡標",
+  "etymGrammar": "具體拆解詞綴結構、字義轉折與本句文法作用（35-65字繁中）",
+  "citeOrig": "一字不差之外部真實原句，或「無法確認真實原句」",
+  "citeZh": "上述原句之信達雅繁體中文翻譯（若無法確認則留空字串）",
+  "citeSource": "《作品中譯》(原名), 作者, 年份 — 具體章節/篇名（若無法確認則留空字串）",
+  "citeContext": "簡述此引文在原作中的情境及作者選詞緣由（30-55字繁中）"
+}`;
+
+            let wordData;
+            let wordSources = [];
+            if (isDeep || (s1.highlightedWords || []).some(hw => hw.toLowerCase().includes(target.surfaceWord.toLowerCase()))) {
+              const gRes = await callGeminiGrounded(verbatimSearchPrompt, formatSingleWordPrompt, 0.15, { deepMode: isDeep });
+              wordData = gRes.data;
+              wordSources = gRes.sources || [];
+            } else {
+              wordData = await callGeminiResilient(formatSingleWordPrompt(''), [], 0.15, { deepMode: false });
+            }
+
+            const cleanKey = `p${pageIndex}_` + String(target.key || ('w' + wIdx)).replace(/[^a-zA-Z0-9_]/g, '');
+            lexiconMap[cleanKey] = {
+              surfaceWord: target.surfaceWord,
+              zhWord: wordData.zhWord || '',
+              enDef: wordData.enDef || '',
+              enDefZh: wordData.enDefZh || '',
+              etym: wordData.etym || '',
+              etymZh: wordData.etymZh || '',
+              etymGrammar: wordData.etymGrammar || '',
+              citeOrig: wordData.citeOrig || '',
+              citeZh: wordData.citeZh || '',
+              citeSource: wordData.citeSource || '',
+              citeContext: wordData.citeContext || '',
+              sources: wordSources
+            };
+          };
+
+          if (isDeep) {
+            for (let wi = 0; wi < lexTargets.length; wi++) {
+              await researchSingleWord(lexTargets[wi], wi);
+            }
           } else {
-            s2 = await callGeminiResilient(stage2Prompt + `\n【警告】：引經據典若無把握請勿捏造假詞典例句，必須 100% 真實存在於該外部原典。`, [], 0.2);
+            for (let wi = 0; wi < lexTargets.length; wi += 2) {
+              await Promise.all(lexTargets.slice(wi, wi + 2).map((t, off) => researchSingleWord(t, wi + off)));
+            }
           }
 
-          const lexiconMap = {};
-          (s2.lexiconItems || []).forEach(item => {
-            if (!item.key || !item.surfaceWord) return;
-            const cleanKey = `p${pageIndex}_` + String(item.key).replace(/[^a-zA-Z0-9_]/g, '');
-            lexiconMap[cleanKey] = {
-              surfaceWord: item.surfaceWord,
-              zhWord: item.zhWord || '',
-              enDef: item.enDef || '',
-              enDefZh: item.enDefZh || '',
-              etym: item.etym || '',
-              etymZh: item.etymZh || '',
-              etymGrammar: item.etymGrammar || '',
-              citeOrig: item.citeOrig || '',
-              citeZh: item.citeZh || '',
-              citeSource: item.citeSource || '',
-              citeContext: item.citeContext || '',
-              sources: stage2Sources
-            };
-          });
+          // ---------------- STAGE 2c: Grammar Notes ----------------
+          let grammarNotes = [];
+          if (gramTargets.length) {
+            const gramRes = await callGeminiResilient(`書籍：《${meta.title}》（${meta.author}，${meta.language}）。
+本頁原文："""${chunkProse}"""
+句法解析標的：${JSON.stringify(gramTargets)}
+請就各標的精確說明為何作者選擇該時態、倒裝、虛擬語氣或修辭結構及其時代語言習慣（90-140字繁中，語氣冷靜克制、不臆測、不浮誇）。回傳 JSON：
+{"grammarNotes":[{"key":"gram1","anchorPhrase":"原文片段","category":"grammar_etymology","type":"classical","enHead":"SYNTAX · ","zhHead":"具體句構／修辭緣由","body":"解析正文"}]}`, [], 0.2, { deepMode: isDeep });
+            grammarNotes = Array.isArray(gramRes.grammarNotes) ? gramRes.grammarNotes : [];
+          }
 
           // ---------------- STAGE 3a ----------------
           updateJob({
@@ -9537,12 +9701,11 @@ ${chunkProse}
 """
 ${chunkProse}
 """
-請擔任博物學家與跨學科檔案編輯，規劃 3 則最精采的知識考古提案（其中至少 1~2 則請善用「地理路徑圖、心智圖、點狀座標圖、時間軸或真實歷史／科學統計長條圖」）：
-【核心要求】：
-1. **正經嚴肅的幽默感 ＋ 令人意想不到的真相概念或真實數據**：用一本正經的學術考據語氣，揭露古今物質史、科學史、經濟或文化裡既荒謬又真實的冷知識與跨界對照。
-2. **絕對跨域性**：人文著作請連結天文、光學、病理、植物、航海、印刷、貨幣或物質演化；科普著作請連結哲學、神學、文學或社會習俗；可近可遠，橫跨東西方與不同時代。
-3. **作者生命歷程與時代背景考古**：適時切入作者撰寫此部作品或進行此項語言／學科研究時的私人際遇、時代社會動盪或學術環境。
-4. **真實性與禁令**：數據必須來自真實歷史文獻或物理自然常數（嚴禁編造「關聯度 85%」這類假數據）；嚴禁出現「瑞士排版」「HUD」「版型」等設計術語。
+請擔任謹嚴的博物學家與跨學科檔案編輯，規劃 3 則最精采的知識考古提案（其中至少 1~2 則善用「地理路徑圖、心智圖、點狀座標圖、時間軸或真實歷史／科學統計長條圖」）：
+【嚴謹學術與真實性原則】：
+1. **節制而精準的博物學筆調**：帶有一絲克制的冷靜機智，但**嚴禁過度戲劇化敘事與無根據的心理揣測**。
+2. **科學與史實嚴格校核**：凡涉及物理、化學、生物定律或歷史事件，必須正確符合該法則的成立條件、定義與真實年代；嚴禁拼湊偽科學關聯或錯誤引用定理；嚴禁編造「關聯度 85%」這類假數據；嚴禁出現「瑞士排版」「HUD」「版型」等設計術語。
+3. **跨學科實證聯想與作者時代脈絡**：連結真實的物質史、科學史、作者生平史實或歷史社會環境；寧缺勿濫，若某事實無法確定便不寫。
 
 嚴格回傳 JSON：
 {
@@ -9554,7 +9717,7 @@ ${chunkProse}
       "preferredType": "classical|hud|swiss",
       "diagramKind": "none|map|mindmap|dotplot|timeline|schematic|historical_data",
       "topic": "具體跨域考古主題",
-      "verifiedFactSeed": "將引用的真實年份、地理經緯、數據、物質事實或作者生平史實"
+      "verifiedFactSeed": "將查證之真實年份、地理座標、科學定義或作者生平史實"
     }
   ],
   "furtherReading": [
@@ -9562,12 +9725,12 @@ ${chunkProse}
   ]
 }`;
 
-          const s3a = await callGeminiResilient(stage3aPrompt, [], 0.36);
+          const s3a = await callGeminiResilient(stage3aPrompt, [], 0.28, { deepMode: isDeep });
           const proposals = Array.isArray(s3a.proposals) ? s3a.proposals.slice(0, 3) : [];
 
-          // ---------------- STAGE 3b (2-Pass Text-First -> Conditional Visual Chart) ----------------
+          // ---------------- STAGE 3b (Grounded Research + Fact-Audit + Conditional Visual) ----------------
           const compiledNotes = [];
-          (s2.grammarNotes || []).forEach((gn, gIdx) => {
+          grammarNotes.forEach((gn, gIdx) => {
             const builtGn = buildStyledNoteObject(gn);
             builtGn.key = `p${pageIndex}_gram_${gIdx}`;
             compiledNotes.push({ ...builtGn, anchorPhrase: gn.anchorPhrase });
@@ -9576,7 +9739,6 @@ ${chunkProse}
 
           let completed3b = 0;
           const build3bTask = async (prop, i) => {
-            // Pass 1: Deep Text Generation First (Grounded via Google Search in High Quality or direct check)
             const textPassPrompt = `書籍：《${meta.title}》（作者：${meta.author}，年份：${meta.year || '不詳'}）。
 本頁原文：
 """
@@ -9585,43 +9747,77 @@ ${chunkProse}
 主題：${prop.topic}（類型：${prop.category}）
 核對素材：${prop.verifiedFactSeed || ''}
 
-請「先專心撰寫編註本文」：
-1. 語感：正經嚴肅的博物館冷面幽默感，嚴禁空洞形容詞與任何排版美編詞彙（禁止出現瑞士、HUD、版型等詞）。
-2. 內容：結合人文與科普的理智跨域聯想、作者生命史與時代背景考古、意想不到的真實冷知識或真實數據；若涉及歷史時間先後，請主動補充前後相關重要事件的時間點構成時間軸脈絡。
+請「先專心撰寫嚴謹考據本文」：
+1. 語調：冷靜、節制、可查證的學者筆調（略帶克制冷幽默，**嚴禁過度戲劇化渲染、腦補動機或誇大修辭**，禁止出現瑞士、HUD、版型等詞）。
+2. 學術與史實精度：凡涉及科學定律、物理機制或歷史數據，必須**準確交代其條件與真實數值**；若為歷史脈絡，請精確列出前後關鍵年份以構成時間軸；**不清楚或無確切史料佐證之處嚴禁臆測**。
 嚴格回傳 JSON：
-{"enHead":"CONCISE ENGLISH TAG · ","zhHead":"4-9字繁中標題","body":"${job.highQuality ? '200~280' : '150~220'}字扎實繁體中文深度編註"}`;
+{"enHead":"CONCISE ENGLISH TAG · ","zhHead":"4-9字繁中標題","body":"${isDeep ? '210~290' : '150~220'}字扎實繁體中文嚴謹編註"}`;
 
             let textRes;
             let noteSources = [];
-            if (job.highQuality) {
+            let rawSearchFacts = '';
+            if (isDeep) {
+              updateJob({
+                stageLabel: `深度模式 · Stage 3b (${i + 1}/${proposals.length}) Google 實查「${prop.topic}」...`,
+                progressPct: Math.min(86, 56 + prefixProgress + Math.round((i / Math.max(1, proposals.length)) * 22))
+              });
               const gRes = await callGeminiGrounded(
-                `針對《${meta.title}》（${meta.author}）與主題「${prop.topic}」，請用 Google 搜尋查證真實年份、前後相關歷史時間點、地理座標或科學實證數據（附具體事實）：`,
-                (facts) => `${textPassPrompt}\n\n【Google 實查核對事實】：\n${facts || ''}`,
-                0.3
+                `針對書籍《${meta.title}》（${meta.author}）與主題「${prop.topic}」，請使用 Google 搜尋嚴格查證：\n1. 真實歷史年份、前後關鍵事件與作者生平史料；\n2. 若涉及物理、化學、生物或經濟學法則，查證其準確學名、公式條件與真實數據（禁止類比錯誤或猜測）。`,
+                (facts) => `${textPassPrompt}\n\n【Google 實查核對資料（凡不在資料中且無把握的數字與細節嚴禁臆測寫入）】:\n${facts || ''}`,
+                0.2,
+                { deepMode: true }
               );
               textRes = gRes.data;
               noteSources = gRes.sources || [];
+              rawSearchFacts = gRes.rawSearchText || '';
+
+              // Deep Mode Academic Fact-Check & Anti-Dramatization Audit Pass
+              updateJob({
+                stageLabel: `深度模式 · 學術真實性與去戲劇化複核「${textRes.zhHead || prop.topic}」...`,
+                progressPct: Math.min(88, 60 + prefixProgress + Math.round((i / Math.max(1, proposals.length)) * 22))
+              });
+              const auditPrompt = `請擔任嚴格的百科審稿編輯，複核以下編註草稿：
+標題：${textRes.zhHead || prop.topic}
+草稿內容：
+"""
+${textRes.body || ''}
+"""
+核對參考資料：
+"""
+${rawSearchFacts.slice(0, 1800)}
+"""
+請檢查並修正以下三項問題（若無問題則保留並精煉）：
+1. 是否有過度戲劇化、浪漫化腦補或毫無史料依據的心理揣測？若有，改回冷靜平實之考據語氣。
+2. 引用的科學定律、光學／物理／生物原理或數學比例是否準確無誤？若有誤用或條件遺漏，立刻修正或刪除該錯誤推論。
+3. 年份、人物關係與地名是否與核對資料一致？若有無法確證之數字，移除該猜測數字。
+
+嚴格回傳 JSON：
+{"enHead":"${escapeHtml(textRes.enHead || 'NOTE · ')}","zhHead":"修訂後精煉繁中標題","body":"複核定稿後之繁體中文編註正文"}`;
+              const audited = await callGeminiResilient(auditPrompt, [], 0.15, { deepMode: true });
+              if (audited && audited.body) {
+                textRes = audited;
+              }
             } else {
-              textRes = await callGeminiResilient(textPassPrompt, [], 0.35);
+              textRes = await callGeminiResilient(textPassPrompt + `\n【警告】：嚴禁臆測不確定的數據或曲解科學法則，史實需準確。`, [], 0.25, { deepMode: false });
             }
 
-            // Pass 2: Inspect the generated text; if numbers/shapes/locations/timelines exist, synthesize matching diagram!
-            const visualCheckPrompt = `檢視以下剛剛撰寫完成的編註文本：
+            // Pass 2: Inspect audited text; synthesize matching diagram strictly from verified numbers/timelines/shapes
+            const visualCheckPrompt = `檢視以下已經過考據複核的編註定稿文本：
 標題：${textRes.zhHead || prop.topic}
 內文：
 """
 ${textRes.body || ''}
 """
-判斷準則：只要該段文本「涉及具體數字數據、時間先後脈絡（時間軸）、地理位置空間（地圖／點圖）、或物體結構形狀（示意圖）」，就必須為它設計對應的視覺圖表（不可編造文本以外的假百分比！）；若純屬抽象文意或哲思則不需要圖表。
+判斷準則：只要該段文本「涉及具體真實數字數據、時間先後脈絡（時間軸）、地理位置空間（地圖／點圖）、或物體結構形狀（示意圖）」，就必須為它設計對應的視覺圖表（**嚴禁編造文本以外的任何假百分比或假座標**！）；若純屬抽象文意則不需要圖表。
 
 請回傳單一 JSON：
 - 若不需要圖表：{"hasVisual":false}
 - 若涉及時間軸／空間地圖／物理幾何示意／數據點圖（hud）：
-{"hasVisual":true,"type":"hud","code":"MAP/TIME/FIG","svg":"<svg class='hud-diagram' viewBox='0 0 160 ${job.highQuality ? '72' : '58'}' fill='none'>...(繪製乾淨且${job.highQuality ? '結構細緻豐富' : '精準清晰'}的 SVG 時間軸、地圖路徑、點圖或構造線稿；僅用 var(--accent-blue)、var(--accent-red)、var(--accent-yellow)、var(--ink-heading)；文字 font-family='Roboto Mono, monospace' font-size='5.5' font-weight='700')...</svg>","metrics":[{"val":"關鍵數值/年份/座標","lbl":"標籤"},{"val":"對照數值/年份","lbl":"標籤"}]}
+{"hasVisual":true,"type":"hud","code":"MAP/TIME/FIG","svg":"<svg class='hud-diagram' viewBox='0 0 160 ${isDeep ? '72' : '58'}' fill='none'>...(繪製乾淨且${isDeep ? '結構細緻豐富' : '精準清晰'}的 SVG 時間軸、地圖路徑、點圖或構造線稿；僅用 var(--accent-blue)、var(--accent-red)、var(--accent-yellow)、var(--ink-heading)；文字 font-family='Roboto Mono, monospace' font-size='5.5' font-weight='700')...</svg>","metrics":[{"val":"文本中真實數值/年份","lbl":"標籤"},{"val":"對照真實數值/年份","lbl":"標籤"}]}
 - 若為明確的真實數值對比（swiss）：
 {"hasVisual":true,"type":"swiss","code":"DATA","rows":[{"label":"項目1","val":"真實數值或年份","pct":85,"color":"red"},{"label":"項目2","val":"真實數值或年份","pct":48,"color":"blue"}]}`;
 
-            const visRes = await callGeminiResilient(visualCheckPrompt, [], 0.2);
+            const visRes = await callGeminiResilient(visualCheckPrompt, [], 0.15, { deepMode: isDeep });
             const cardPayload = visRes && visRes.hasVisual
               ? {
                   key: `p${pageIndex}_note_${i}`,
@@ -9646,7 +9842,7 @@ ${textRes.body || ''}
             completed3b++;
             updateJob({
               stageLabel: `分頁 ${cIdx + 1}/${totalChunks} · Stage 3b/4 (${completed3b}/${proposals.length}) ${textRes.zhHead || prop.topic}`,
-              progressPct: Math.min(90, 58 + prefixProgress + Math.round((completed3b / Math.max(1, proposals.length)) * 22))
+              progressPct: Math.min(90, 62 + prefixProgress + Math.round((completed3b / Math.max(1, proposals.length)) * 22))
             });
             const built = buildStyledNoteObject(cardPayload);
             built.key = `p${pageIndex}_note_${i}`;
@@ -9656,10 +9852,16 @@ ${textRes.body || ''}
             return built;
           };
 
-          for (let i = 0; i < proposals.length; i += 2) {
-            const batch = proposals.slice(i, i + 2);
-            const results = await Promise.all(batch.map((p, idx) => build3bTask(p, i + idx)));
-            compiledNotes.push(...results);
+          if (isDeep) {
+            for (let i = 0; i < proposals.length; i++) {
+              compiledNotes.push(await build3bTask(proposals[i], i));
+            }
+          } else {
+            for (let i = 0; i < proposals.length; i += 2) {
+              const batch = proposals.slice(i, i + 2);
+              const results = await Promise.all(batch.map((p, idx) => build3bTask(p, i + idx)));
+              compiledNotes.push(...results);
+            }
           }
 
           // ---------------- STAGE 4 (Save Each Paginated Page) ----------------
@@ -9799,6 +10001,86 @@ ${textRes.body || ''}
         updateTocCurrent();
       }
 
+      function wrapPhraseAcrossDomNodes(container, phrase, className, datasetAttrs = {}) {
+        const cleanTarget = String(phrase || '').replace(/[◦¹²³⁴]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+        if (!cleanTarget || cleanTarget.length < 2) return false;
+
+        const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
+        const nodeMap = [];
+        let normText = '';
+        let lastBlock = null;
+        let tn;
+        while ((tn = walker.nextNode())) {
+          if (tn.parentElement?.closest('.lex-badge, .inline-crescent-well, .inline-user-note-well, .inline-mobile-annot-well')) continue;
+          const blockEl = tn.parentElement?.closest('p, div, br');
+          if (lastBlock && blockEl && blockEl !== lastBlock && normText.length > 0 && !normText.endsWith(' ')) {
+            nodeMap.push({ node: tn, offset: 0 });
+            normText += ' ';
+          }
+          lastBlock = blockEl;
+          const raw = tn.nodeValue || '';
+          for (let i = 0; i < raw.length; i++) {
+            const ch = raw[i];
+            const isWs = /\s/.test(ch);
+            if (isWs && (normText.length === 0 || normText.endsWith(' '))) continue;
+            nodeMap.push({ node: tn, offset: i });
+            normText += isWs ? ' ' : ch.toLowerCase();
+          }
+        }
+
+        const matchIdx = normText.indexOf(cleanTarget);
+        if (matchIdx === -1) return false;
+        const endIdx = matchIdx + cleanTarget.length - 1;
+        const startEntry = nodeMap[matchIdx];
+        const endEntry = nodeMap[endIdx];
+        if (!startEntry || !endEntry) return false;
+
+        const targets = [];
+        let started = false;
+        for (const entry of nodeMap) {
+          if (entry.node === startEntry.node) started = true;
+          if (started && (!targets.length || targets[targets.length - 1].node !== entry.node)) {
+            targets.push({ node: entry.node, start: entry.node === startEntry.node ? startEntry.offset : 0, end: entry.node.nodeValue.length });
+          }
+          if (entry.node === endEntry.node) {
+            targets[targets.length - 1].end = endEntry.offset + 1;
+            break;
+          }
+        }
+
+        let wrappedAny = false;
+        targets.forEach(t => {
+          if (t.start >= t.end) return;
+          const range = document.createRange();
+          range.setStart(t.node, t.start);
+          range.setEnd(t.node, t.end);
+          const span = document.createElement('span');
+          span.className = className;
+          Object.entries(datasetAttrs).forEach(([k, v]) => { span.dataset[k] = v; });
+          try {
+            range.surroundContents(span);
+            wrappedAny = true;
+          } catch (_) {}
+        });
+        return wrappedAny;
+      }
+
+      function wrapPhraseResilient(container, phrase, className, datasetAttrs = {}) {
+        if (wrapPhraseAcrossDomNodes(container, phrase, className, datasetAttrs)) return true;
+        const clean = String(phrase || '').replace(/[◦¹²³⁴]/g, '').replace(/\s+/g, ' ').trim();
+        if (!clean) return false;
+        const lines = clean.split(/[\n.!?;。！？；]+/).map(s => s.trim()).filter(s => s.length >= 2);
+        for (const ln of lines) {
+          if (wrapPhraseAcrossDomNodes(container, ln, className, datasetAttrs)) return true;
+        }
+        const words = clean.split(/\s+/).filter(Boolean);
+        for (let len = Math.min(words.length, 6); len >= 2; len--) {
+          if (wrapPhraseAcrossDomNodes(container, words.slice(0, len).join(' '), className, datasetAttrs)) return true;
+        }
+        if (clean.length > 6 && wrapPhraseAcrossDomNodes(container, clean.slice(0, 12), className, datasetAttrs)) return true;
+        return false;
+      }
+
       async function loadBookIntoReader(bookId, jumpToPageIdx = null, opts = {}) {
         closeTranslationSticky();
         annotZoomSticky.classList.remove('is-open');
@@ -9876,70 +10158,24 @@ ${textRes.body || ''}
           const pL = pages[i];
           const pR = pages[i + 1] || null;
           const isFinalPair = i + 2 >= pages.length;
-          const wrapPhraseAcrossDomNodes = (container, phrase, className, datasetAttrs = {}) => {
-            const cleanTarget = String(phrase || '').replace(/\s+/g, ' ').trim().toLowerCase();
-            if (!cleanTarget || cleanTarget.length < 2) return false;
-
-            const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
-            const nodeMap = [];
-            let normText = '';
-            let tn;
-            while ((tn = walker.nextNode())) {
-              if (tn.parentElement?.closest('.lex-badge, .inline-crescent-well, .inline-user-note-well')) continue;
-              const raw = tn.nodeValue || '';
-              for (let i = 0; i < raw.length; i++) {
-                const ch = raw[i];
-                const isWs = /\s/.test(ch);
-                if (isWs && (normText.length === 0 || normText.endsWith(' '))) continue;
-                nodeMap.push({ node: tn, offset: i });
-                normText += isWs ? ' ' : ch.toLowerCase();
-              }
-            }
-
-            const matchIdx = normText.indexOf(cleanTarget);
-            if (matchIdx === -1) return false;
-            const endIdx = matchIdx + cleanTarget.length - 1;
-            const startEntry = nodeMap[matchIdx];
-            const endEntry = nodeMap[endIdx];
-            if (!startEntry || !endEntry) return false;
-
-            // Collect all text nodes intersecting [startEntry, endEntry]
-            const targets = [];
-            let started = false;
-            for (const entry of nodeMap) {
-              if (entry.node === startEntry.node) started = true;
-              if (started && (!targets.length || targets[targets.length - 1].node !== entry.node)) {
-                targets.push({ node: entry.node, start: entry.node === startEntry.node ? startEntry.offset : 0, end: entry.node.nodeValue.length });
-              }
-              if (entry.node === endEntry.node) {
-                targets[targets.length - 1].end = endEntry.offset + 1;
-                break;
-              }
-            }
-
-            targets.forEach(t => {
-              if (t.start >= t.end) return;
-              const range = document.createRange();
-              range.setStart(t.node, t.start);
-              range.setEnd(t.node, t.end);
-              const span = document.createElement('span');
-              span.className = className;
-              Object.entries(datasetAttrs).forEach(([k, v]) => { span.dataset[k] = v; });
-              try {
-                range.surroundContents(span);
-              } catch (_) {}
-            });
-            return true;
-          };
-
           const renderPageBodyWithHearts = (p) => {
             const box = document.createElement('div');
             box.innerHTML = p.proseHtml || '<p></p>';
             (p.hearts || []).forEach(h => {
-              wrapPhraseAcrossDomNodes(box, h.quote, 'heart-crayon-mark');
+              wrapPhraseResilient(box, h.quote, 'heart-crayon-mark');
             });
             (p.userNotes || []).forEach(un => {
-              wrapPhraseAcrossDomNodes(box, un.quote, 'user-note-anchor', { unId: un.id });
+              const ok = wrapPhraseResilient(box, un.quote, 'user-note-anchor', { unId: un.id });
+              if (!ok) {
+                const firstP = box.querySelector('p');
+                if (firstP) {
+                  const fallbackSpan = document.createElement('span');
+                  fallbackSpan.className = 'user-note-anchor';
+                  fallbackSpan.dataset.unId = un.id;
+                  fallbackSpan.textContent = ' [附註]';
+                  firstP.appendChild(fallbackSpan);
+                }
+              }
             });
             return box.innerHTML;
           };
@@ -10185,6 +10421,7 @@ ${textRes.body || ''}
         if (!confirm(`確定要永久刪除《${title}》及其所有書頁筆記嗎？`)) return;
         closeCovGearPopover();
         const delId = selectedShelfBookId;
+        FolioLibraryState.markDeletedId(delId);
         FolioLibraryState.index = FolioLibraryState.index.filter(b => b.bookId !== delId);
         FolioLibraryState.booksById.delete(delId);
         try { localStorage.removeItem('folio_book_data_' + delId); } catch (_) {}
@@ -10193,8 +10430,12 @@ ${textRes.body || ''}
         if (typeof renderBookshelfGridFn === 'function') renderBookshelfGridFn(FolioLibraryState.index);
         refreshCaptureBookDropdown();
         closeCoverShowcaseToShelf();
-        showToast(`已刪除《${title}》`);
-        FolioCloud.post('deleteBook', { bookId: delId }).catch(() => {});
+        try {
+          await FolioCloud.post('deleteBook', { bookId: delId });
+          showToast(`已從雲端與本機永久刪除《${title}》`);
+        } catch (err) {
+          showToast(`已在本機移除《${title}》（雲端刪除將於同步時重試）`, 3600);
+        }
       });
 
       // Edit Mode Toggle & Page/Note/Lexicon Delete + Renew
@@ -10232,22 +10473,27 @@ ${textRes.body || ''}
 """
 ${plainProse}
 """
-請換一個全新的知識切入角度，撰寫一則高水準的百科編註（不可重複舊角度「${oldNote.zhHead || oldNote.title}」）。
-要求：具備正經嚴肅的博物館冷面幽默感；絕對跨域（人文⇄科普、物質史、作者生命歷程與時代背景、冷門真實真相）；若涉及歷史事件請主動補充前後關聯時間點以構成完整脈絡。嚴禁設計術語與空洞形容詞。回傳 JSON：
+請換一個全新的知識切入角度，撰寫一則嚴謹可查證的學術編註（不可重複舊角度「${oldNote.zhHead || oldNote.title}」）。
+要求：冷靜節制、具克制的學者機智；跨學科連結（物質史、科學史、作者生平史實或歷史年代軸）；**嚴禁過度戲劇化、臆測動機或誤用物理／數學／科學定律**，不清楚之細節嚴禁編造。回傳 JSON：
 {"enHead":"ENGLISH TAG · ","zhHead":"全新繁中標題","body":"190~270字扎實繁體中文全新考據"}`;
               const gRes = await callGeminiGrounded(
-                `請針對《${bookObj.meta.title}》（${bookObj.meta.author}）與主題「${oldNote.zhHead || oldNote.title}」相關脈絡，以搜尋查證精確年份、跨學科實證數據或作者生平事實：`,
-                (facts) => `${prompt}\n\n【Google 實查核對資料】：\n${facts || ''}`,
-                0.42
+                `請針對《${bookObj.meta.title}》（${bookObj.meta.author}）與主題「${oldNote.zhHead || oldNote.title}」相關脈絡，以 Google 搜尋查證精確年份、跨學科科學定義、真實實證數據或作者生平事實：`,
+                (facts) => `${prompt}\n\n【Google 實查核對資料（禁止寫入無佐證之臆測）】：\n${facts || ''}`,
+                0.25,
+                { deepMode: true }
               );
-              const textRes = gRes.data;
-              setProgress('Pass 2/2：檢視文本內容並生成對應圖表／時間軸...', 72);
-              const visPrompt = `檢視這則剛生成的編註文本：
+              let textRes = gRes.data;
+              setProgress('深度複核：查驗科學原理與史實準確性...', 60);
+              const audited = await callGeminiResilient(`複核以下編註草稿是否符合「核對資料」與科學史實準則（刪除任何過度戲劇化臆測與錯誤科學類比）：\n標題：${textRes.zhHead || ''}\n正文：${textRes.body || ''}\n核對資料：${(gRes.rawSearchText || '').slice(0, 1500)}\n回傳 JSON：{"enHead":"${escapeHtml(textRes.enHead || 'NOTE · ')}","zhHead":"定稿標題","body":"複核定稿正文"}`, [], 0.15, { deepMode: true });
+              if (audited && audited.body) textRes = audited;
+
+              setProgress('Pass 2/2：檢視定稿內容並生成對應圖表／時間軸...', 76);
+              const visPrompt = `檢視這則定稿的編註文本：
 標題：${textRes.zhHead || ''}
 內文：${textRes.body || ''}
-只要內文涉及數字數據、時間軸、地理位置或物理構造，就必須生成對應 SVG 圖表或數據比較（禁止捏造假數據），否則回傳 {"hasVisual":false}。回傳單一 JSON：
+只要內文涉及真實數字數據、時間軸、地理位置或物理構造，就生成對應 SVG 圖表或數據比較（嚴禁捏造假數據），否則回傳 {"hasVisual":false}。回傳單一 JSON：
 {"hasVisual":true|false,"type":"hud|swiss","code":"FIG/TIME","svg":"<svg class='hud-diagram' viewBox='0 0 160 68' fill='none'>...</svg>","metrics":[{"val":"...","lbl":"..."}],"rows":[{"label":"...","val":"...","pct":80,"color":"red"}]}`;
-              const visRes = await callGeminiResilient(visPrompt, [], 0.2);
+              const visRes = await callGeminiResilient(visPrompt, [], 0.15, { deepMode: true });
               const finalKey = keepOriginal ? `${noteKey}_v${Date.now().toString(36).slice(-4)}` : noteKey;
               const cardPayload = visRes && visRes.hasVisual
                 ? { key: finalKey, category: oldNote.category || 'allusion', type: visRes.type === 'swiss' ? 'swiss' : 'hud', title: textRes.zhHead, code: visRes.code || 'FIG', svg: visRes.svg || '', metrics: visRes.metrics || [], rows: visRes.rows || [], note: textRes.body }
@@ -10308,13 +10554,17 @@ ${plainProse}
               const plainProse = tmpDiv.textContent || '';
               const prompt = `書籍：《${bookObj.meta.title}》（作者：${bookObj.meta.author}，語言：${bookObj.meta.language}）。
 本頁語境："""${plainProse}"""
-請針對「${entry.surfaceWord || lexKey}」撰寫極為紮實、具正經學者冷幽默的四階註釋。
-【極重要】：citeOrig 與 citeSource 必須引用「《${bookObj.meta.title}》以外」且經過查證真實存在的經典或名著（絕不可虛構，也不可引用本書！）。回傳單一 JSON：
-{"zhWord":"繁中詞義","enDef":"簡明英文核心釋義(1句)","enDefZh":"enDef之完整繁體中文翻譯(1句)","etym":"詳細詞源路徑","etymZh":"詞性分類","etymGrammar":"字根拆分與本句文法作用詳細分析(50-80字)","citeOrig":"外部真實經典原文句","citeZh":"對應中文翻譯句","citeSource":"外部著作·作者（年份）","citeContext":"該典故背景介紹(35-55字)"}`;
+請針對「${entry.surfaceWord || lexKey}」撰寫嚴謹且具克制學者機智的四階註釋。
+【嚴格引文規範】：
+- citeOrig 與 citeSource 必須引用「《${bookObj.meta.title}》以外」且經搜尋查證 100% 真實存在於經典文學、歷史文獻或權威詞典中的原句（逐字照抄、包含標點，不可改寫拼湊）。
+- 寧缺勿濫原則：若檢索後無法確認百分百一字不差的原句，citeOrig 請務必填「無法確認真實原句」，citeZh 與 citeSource 填空字串，嚴禁自行編造！
+回傳單一 JSON：
+{"zhWord":"繁中詞義","enDef":"簡明英文核心釋義(1句)","enDefZh":"enDef之完整繁體中文翻譯(1句)","etym":"詳細詞源路徑","etymZh":"詞性分類","etymGrammar":"字根拆分與本句文法作用詳細分析(50-80字)","citeOrig":"逐字照抄之外部真實原句，或「無法確認真實原句」","citeZh":"對應中文翻譯句（無法確認則空字串）","citeSource":"《作品中譯》(原名), 作者, 年份 — 章節/篇名","citeContext":"該典故背景與作者用詞緣由(35-55字)"}`;
               const gRes = await callGeminiGrounded(
-                `請用搜尋查證單字「${entry.surfaceWord || lexKey}」在英文或古籍權威文獻（如莎士比亞、牛津詞典、約翰遜詞典、經典文學，排除 ${bookObj.meta.title}）中的確切原文例句與詞源演變：`,
-                (facts) => `${prompt}\n\n【Google 實查核對資料（必須從中挑選或只用真實存在之例句）】：\n${facts || ''}`,
-                0.32
+                `請使用搜尋查證單字「${entry.surfaceWord || lexKey}」在 Project Gutenberg、Wikiquote、OED 或經典文學（嚴格排除 ${bookObj.meta.title}）中的 100% 逐字原句用例、作者年份章節座標與詞源演變；若無法確認一字不差的原句請明確說明「無法確認真實原句」：`,
+                (facts) => `${prompt}\n\n【Google 實查核對資料（必須從中挑選且逐字照抄，禁止自創）】：\n${facts || ''}`,
+                0.15,
+                { deepMode: true }
               );
               const raw = gRes.data;
               raw.sources = gRes.sources || [];
@@ -10618,16 +10868,41 @@ ${plainProse}
         return null;
       }
 
-      function buildSentencesForContainer(proseBodyEl) {
-        if (!proseBodyEl) return [];
+      function buildSentencesForContainer(surfaceEl, includeTitle = true) {
+        if (!surfaceEl) return [];
         const items = [];
+        const isFrontSpread = surfaceEl.dataset.spreadIdx === '0' && surfaceEl.dataset.contentPageIdx === undefined;
+        if (isFrontSpread) return items;
+
+        const titleEl = includeTitle ? surfaceEl.querySelector('.chapter-head .chapter-title') : null;
+        if (titleEl) {
+          const titleTxt = (titleEl.textContent || '').replace(/\s+/g, ' ').trim();
+          if (titleTxt && !/^(NEXT PAGE|FINIS|CLOUD LIBRARY|FOLIO WORKSPACE)$/i.test(titleTxt)) {
+            const spanList = [];
+            const tWalker = document.createTreeWalker(titleEl, NodeFilter.SHOW_TEXT, null);
+            let tNode;
+            while ((tNode = tWalker.nextNode())) {
+              if (!tNode.nodeValue.trim()) continue;
+              const sp = document.createElement('span');
+              sp.className = 'tts-sent-span';
+              tNode.parentNode.insertBefore(sp, tNode);
+              sp.appendChild(tNode);
+              spanList.push(sp);
+            }
+            items.push({ text: titleTxt, spanEls: spanList, isVerse: false });
+          }
+        }
+
+        const proseBodyEl = surfaceEl.querySelector('.prose-body');
+        if (!proseBodyEl) return items;
         proseBodyEl.querySelectorAll('p').forEach(p => {
+          if (p.closest('.inline-crescent-well, .inline-user-note-well, .inline-mobile-annot-well, .page-further-reading-card, .annot-item, .lightbulb-qa-popover')) return;
           const isVerse = p.classList.contains('is-verse');
           const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, null);
           const textNodes = [];
           let n;
           while ((n = walker.nextNode())) {
-            if (!n.parentElement?.closest('.inline-crescent-well, .inline-user-note-well, .lex-badge')) {
+            if (!n.parentElement?.closest('.inline-crescent-well, .inline-user-note-well, .inline-mobile-annot-well, .page-further-reading-card, .annot-item, .lightbulb-qa-popover, .lex-badge, .edit-unit-actions, .crescent-edit-bar, button')) {
               textNodes.push(n);
             }
           }
@@ -10782,8 +11057,12 @@ ${plainProse}
           ? [mobileFeedEl.querySelector(`.page-surface[data-mobile-page-idx="${currentMobilePage}"]`)]
           : getSurfacePair(currentIdx).filter(s => !s.closest('.mobile-scroll-feed'));
         ttsQueueSentences = [];
+        let lastTitleRead = '';
         surfaces.filter(Boolean).forEach(s => {
-          ttsQueueSentences.push(...buildSentencesForContainer(s.querySelector('.prose-body')));
+          const curTitle = (s.querySelector('.chapter-head .chapter-title')?.textContent || '').replace(/\s+/g, ' ').trim();
+          const shouldIncludeTitle = Boolean(curTitle && curTitle !== lastTitleRead);
+          if (curTitle) lastTitleRead = curTitle;
+          ttsQueueSentences.push(...buildSentencesForContainer(s, shouldIncludeTitle));
         });
         if (!ttsQueueSentences.length) {
           showToast('本頁尚無可朗讀本文');
@@ -10830,8 +11109,10 @@ ${plainProse}
       const jellyInput = document.getElementById('jelly-input');
       const jellySearchNav = document.getElementById('jelly-search-nav');
       const jellyHitCount = document.getElementById('jelly-hit-count');
+      const jellyDeepBtn = document.getElementById('jelly-deep-btn');
       const jellyAskPageBtn = document.getElementById('jelly-ask-page-btn');
       const jellySubmitBtn = document.getElementById('jelly-submit-btn');
+      let jellyDeepMode = false;
 
       let jellyMode = 'search'; // 'search' | 'ask'
       let searchScope = 'page'; // 'page' | 'book'
@@ -10942,6 +11223,7 @@ ${plainProse}
         jellyScopeBtn.style.display = isAsk ? 'none' : 'inline-flex';
         jellyTargetBtn.style.display = isAsk ? 'none' : 'inline-flex';
         jellySearchNav.style.display = 'none';
+        jellyDeepBtn.style.display = isAsk ? 'inline-flex' : 'none';
         jellyAskPageBtn.style.display = isAsk ? 'inline-flex' : 'none';
         jellyInput.placeholder = isAsk ? '直接向 AI 提問（或點右側圖標問整頁）' : '搜尋關鍵字（可左右撥動收至側邊）';
         jellyModeBtn.dataset.tip = isAsk ? '目前為 AI 提問（點擊切換搜尋）' : '目前為搜尋（點擊切換問 AI）';
@@ -10949,6 +11231,13 @@ ${plainProse}
           ? `<svg viewBox="0 0 16 16"><path d="M8 2l1.2 3.8L13 7l-3.8 1.2L8 12l-1.2-3.8L3 7l3.8-1.2z"/></svg>`
           : `<svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><line x1="10.5" y1="10.5" x2="14" y2="14"/></svg>`;
         if (isAsk) clearSearchHighlights();
+      });
+
+      jellyDeepBtn.addEventListener('click', () => {
+        jellyDeepMode = !jellyDeepMode;
+        jellyDeepBtn.setAttribute('aria-pressed', String(jellyDeepMode));
+        jellyDeepBtn.classList.toggle('is-primary', jellyDeepMode);
+        jellyDeepBtn.dataset.tip = jellyDeepMode ? '深度模式：開啟（實查＋深度推理）' : '深度模式：關閉（點擊開啟實查深度推理）';
       });
 
       jellyScopeBtn.addEventListener('click', () => {
@@ -10982,7 +11271,7 @@ ${plainProse}
         return { bookId, bookObj, contentIdx: cIdx };
       }
 
-      async function submitBookInquiry({ bookId, contentIdx, quote, askTypes, question }) {
+      async function submitBookInquiry({ bookId, contentIdx, quote, askTypes, question, deepMode = false }) {
         const bookObj = FolioLibraryState.loadLocalBook(bookId);
         if (!bookObj || !bookObj.pages?.[contentIdx]) {
           showToast('請先切換至有內文之書頁再發起提問');
@@ -10993,38 +11282,37 @@ ${plainProse}
         tmp.innerHTML = page.proseHtml || '';
         const plainProse = tmp.textContent || '';
         const isPureLexiconAsk = Boolean(quote) && askTypes?.length === 1 && askTypes[0] === '生難字詞源剖析' && !question;
+        const isDeep = Boolean(deepMode);
 
         enqueueTrackedTask({
           bookTitle: bookObj.meta.title,
-          folio: `提問 P.${page.folio}`,
-          stageLabel: isPureLexiconAsk ? '建立四階詞彙註釋中...' : 'Google 實查並撰寫解答中...',
+          folio: `${isDeep ? '深度' : ''}提問 P.${page.folio}`,
+          stageLabel: isPureLexiconAsk
+            ? (isDeep ? '深度檢索核對詞彙原典中...' : '建立四階詞彙註釋中...')
+            : (isDeep ? '深度模式：Google 實查與嚴謹考據中...' : 'Google 實查並撰寫解答中...'),
           run: async (setProgress) => {
             if (isPureLexiconAsk) {
-              setProgress('考據字根文法與外部經典引文中...', 45);
+              setProgress(isDeep ? '深度檢索經典原文與詞源演變中...' : '考據字根文法與外部經典引文中...', 45);
               const prompt = `書籍：《${bookObj.meta.title}》（作者：${bookObj.meta.author}，語言：${bookObj.meta.language}）。
 本頁語境："""${plainProse}"""
 讀者選取的字詞：「${quote}」
-請生成四階月牙註釋（citeOrig 必須引用《${bookObj.meta.title}》以外的真實文獻，不可杜撰）。回傳 JSON：
-{"zhWord":"繁中詞義","enDef":"英文核心釋義","enDefZh":"enDef之中文翻譯","etym":"詞源路徑","etymZh":"詞性","etymGrammar":"字根文法分析","citeOrig":"外部真實經典原文句","citeZh":"對應中文翻譯","citeSource":"外部著作·作者","citeContext":"背景介紹"}`;
+請生成四階註釋（冷靜嚴謹、不可過度戲劇化）。
+【嚴格引文規範】：citeOrig 必須引用「《${bookObj.meta.title}》以外」且經搜尋查證 100% 逐字存在於經典文學、歷史文獻或權威詞典中的原句（包含標點，不可改寫拼湊）。若無法確認百分百一字不差的原句，citeOrig 請務必填「無法確認真實原句」，citeZh 與 citeSource 填空字串，嚴禁自行編造！回傳 JSON：
+{"zhWord":"繁中詞義","enDef":"英文核心釋義","enDefZh":"enDef之中文翻譯","etym":"詞源路徑","etymZh":"詞性","etymGrammar":"字根文法分析","citeOrig":"逐字照抄之外部真實原句，或「無法確認真實原句」","citeZh":"對應中文翻譯（無法確認則空字串）","citeSource":"《作品中譯》(原名), 作者, 年份 — 章節/篇名","citeContext":"背景介紹"}`;
               const gRes = await callGeminiGrounded(
-                `搜尋單字「${quote}」之真實詞源與在外部文學/歷史文獻（排除 ${bookObj.meta.title}）的例句：`,
-                (facts) => `${prompt}\n\n【Google 實查】：\n${facts || ''}`,
-                0.28
+                `【嚴格執行程序】針對目標單字「${quote}」（排除《${bookObj.meta.title}》），請使用搜尋工具（Project Gutenberg、Wikiquote、OED 或權威文學資料庫）查證其真實詞源與 100% 逐字原句用例及作者年份章節座標；若無法確認一字不差的原句請明確回覆「無法確認真實原句」：`,
+                (facts) => `${prompt}\n\n【Google 實查核對資料（必須從中挑選且逐字照抄，禁止自創）】：\n${facts || ''}`,
+                0.18,
+                { deepMode: isDeep }
               );
               const lexKey = `p${contentIdx}_qlex_${Date.now().toString(36).slice(-4)}`;
               page.lexicon = page.lexicon || {};
               page.lexicon[lexKey] = Object.assign({ surfaceWord: quote, sources: gRes.sources || [] }, gRes.data);
 
-              const re = new RegExp(`(${escapeHtml(quote).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'i');
-              let replaced = false;
-              page.proseHtml = (page.proseHtml || '').split(/(<[^>]+>)/g).map(seg => {
-                if (replaced || !seg || seg.startsWith('<')) return seg;
-                if (re.test(seg)) {
-                  replaced = true;
-                  return seg.replace(re, `<span class="lex-word" data-lex="${lexKey}" data-lex-uid="${lexKey}__0">$1</span>`);
-                }
-                return seg;
-              }).join('');
+              const domBox = document.createElement('div');
+              domBox.innerHTML = page.proseHtml || '';
+              wrapPhraseResilient(domBox, quote, 'lex-word', { lex: lexKey, lexUid: `${lexKey}__0` });
+              page.proseHtml = domBox.innerHTML;
               bookObj.meta.updatedAt = new Date().toISOString();
               FolioLibraryState.saveLocalBook(bookObj);
               setProgress('已掛載為文中四階詞彙標記', 100, `${quote}：${gRes.data.zhWord}`);
@@ -11036,27 +11324,35 @@ ${plainProse}
 
             if (quote) {
               // Selection-based inquiry -> Mount as Standard Marginalia Card + Leader Line!
-              setProgress('Pass 1/2：Google 實查並撰寫編註解答...', 42);
+              setProgress(isDeep ? 'Pass 1/3：深度 Google 實查與嚴謹考據中...' : 'Pass 1/2：Google 實查並撰寫編註解答...', 38);
               const prompt = `書籍：《${bookObj.meta.title}》（作者：${bookObj.meta.author}，年份：${bookObj.meta.year || ''}）。
 本頁原文："""${plainProse}"""
 讀者選取的句段：「${quote}」
 提問方向：${(askTypes || []).join('、') || '深入解析'}
 讀者補充提問：${question || '請針對選取句段做深度跨學科考據'}
-要求：以正經嚴肅博物館冷幽默與真實考據回答，禁止空洞形容詞與設計元詞彙；若含歷史年代請補充時間軸脈絡。回傳 JSON：
-{"enHead":"INQUIRY · ","zhHead":"4-9字精煉標題","body":"170~240字扎實繁體中文解答"}`;
+要求：以冷靜節制、可查證的博物學人語調作答（適度冷幽默，**嚴禁過度戲劇化揣測、腦補動機或誤用科學物理法則**）；凡涉及年代或定律須準確無誤，不清楚處寧可留白。回傳 JSON：
+{"enHead":"INQUIRY · ","zhHead":"4-9字精煉標題","body":"${isDeep ? '210~300' : '160~230'}字扎實繁體中文解答"}`;
               const gRes = await callGeminiGrounded(
-                `針對《${bookObj.meta.title}》（${bookObj.meta.author}）引文「${quote}」與提問「${question || (askTypes || []).join('、')}」，搜尋真實年份、史實或科學數據：`,
-                (facts) => `${prompt}\n\n【Google 實查】：\n${facts || ''}`,
-                0.35
+                `針對《${bookObj.meta.title}》（${bookObj.meta.author}）引文「${quote}」與提問「${question || (askTypes || []).join('、')}」，以搜尋嚴格查證真實年份、史實、作者生平或科學物理定義及數據：`,
+                (facts) => `${prompt}\n\n【Google 實查核對資料（嚴禁寫入未獲佐證之臆測）】：\n${facts || ''}`,
+                0.22,
+                { deepMode: isDeep }
               );
-              const textRes = gRes.data;
-              setProgress('Pass 2/2：檢視內容並生成對應圖表...', 75);
-              const visPrompt = `檢視這則問答編註文本：
+              let textRes = gRes.data;
+
+              if (isDeep) {
+                setProgress('Pass 2/3：深度模式進行史實與科學原理複核...', 62);
+                const audited = await callGeminiResilient(`複核以下編註草稿，刪除過度戲劇化臆測並修正任何不準確的科學定理、年代或數據：\n標題：${textRes.zhHead || ''}\n草稿：${textRes.body || ''}\n實查資料：${(gRes.rawSearchText || '').slice(0, 1600)}\n回傳 JSON：{"enHead":"${escapeHtml(textRes.enHead || 'INQUIRY · ')}","zhHead":"定稿標題","body":"複核定稿正文"}`, [], 0.15, { deepMode: true });
+                if (audited && audited.body) textRes = audited;
+              }
+
+              setProgress(isDeep ? 'Pass 3/3：檢視內容並生成對應圖表...' : 'Pass 2/2：檢視內容並生成對應圖表...', 78);
+              const visPrompt = `檢視這則問答編註定稿文本：
 標題：${textRes.zhHead || ''}
 內文：${textRes.body || ''}
-只要涉及數字數據、時間軸、地理位置或物體結構，請產生對應 SVG 圖表或比較條（禁止假數據），否則回傳 {"hasVisual":false}。JSON：
+只要涉及真實數字數據、時間軸、地理位置或物體結構，請產生對應 SVG 圖表或比較條（嚴禁假數據），否則回傳 {"hasVisual":false}。JSON：
 {"hasVisual":true|false,"type":"hud|swiss","code":"Q&A","svg":"<svg class='hud-diagram' viewBox='0 0 160 66' fill='none'>...</svg>","metrics":[{"val":"...","lbl":"..."}],"rows":[{"label":"...","val":"...","pct":80,"color":"red"}]}`;
-              const visRes = await callGeminiResilient(visPrompt, [], 0.2);
+              const visRes = await callGeminiResilient(visPrompt, [], 0.15, { deepMode: isDeep });
 
               const noteKey = `p${contentIdx}_qa_${Date.now().toString(36).slice(-4)}`;
               const cardPayload = visRes && visRes.hasVisual
@@ -11069,16 +11365,20 @@ ${plainProse}
               page.notes = Array.isArray(page.notes) ? page.notes : [];
               page.notes.push(builtNote);
 
-              const re = new RegExp(`(${escapeHtml(quote).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'i');
-              let wrapped = false;
-              page.proseHtml = (page.proseHtml || '').split(/(<[^>]+>)/g).map(seg => {
-                if (wrapped || !seg || seg.startsWith('<')) return seg;
-                if (re.test(seg)) {
-                  wrapped = true;
-                  return seg.replace(re, `<span class="annot-anchor" data-anchor="${noteKey}">$1</span>`);
+              const domBox = document.createElement('div');
+              domBox.innerHTML = page.proseHtml || '';
+              const wrappedOk = wrapPhraseResilient(domBox, quote, 'annot-anchor', { anchor: noteKey });
+              if (!wrappedOk) {
+                const firstP = domBox.querySelector('p');
+                if (firstP) {
+                  const anc = document.createElement('span');
+                  anc.className = 'annot-anchor';
+                  anc.dataset.anchor = noteKey;
+                  anc.textContent = '[註]';
+                  firstP.appendChild(anc);
                 }
-                return seg;
-              }).join('');
+              }
+              page.proseHtml = domBox.innerHTML;
 
               page.qaThreads = Array.isArray(page.qaThreads) ? page.qaThreads : [];
               page.qaThreads.push({
@@ -11105,18 +11405,29 @@ ${plainProse}
             }
 
             // Standalone page-wide inquiry -> Mounts inside Lightbulb button
-            setProgress('結合原典與本頁脈絡作答中...', 45);
-            const prompt = `書籍：《${bookObj.meta.title}》（作者：${bookObj.meta.author}，年份：${bookObj.meta.year || ''}）。
+            setProgress(isDeep ? '深度模式：Google 實查並嚴謹推論作答中...' : '結合原典與本頁脈絡作答中...', 45);
+            let answerText = '';
+            if (isDeep) {
+              const gRes = await callGeminiGrounded(
+                `針對《${bookObj.meta.title}》（${bookObj.meta.author}）本頁內容與提問「${question || '請針對本頁做深入跨學科補充與時代考據'}」，使用搜尋查證相關史實、年份或科學定律：`,
+                (facts) => `書籍：《${bookObj.meta.title}》（作者：${bookObj.meta.author}，年份：${bookObj.meta.year || ''}）。\n本頁原文："""${plainProse}"""\n讀者問題：${question || '請針對本頁做深入跨學科補充與時代考據。'}\n實查資料：${facts || ''}\n要求：冷靜嚴謹、無過度戲劇化揣測與錯誤科學引用，明確引出查證事實。回傳 JSON：{"answer":"200~320字繁體中文深度解答"}`,
+                0.2,
+                { deepMode: true }
+              );
+              answerText = gRes.data?.answer || '';
+            } else {
+              const res = await callGeminiResilient(`書籍：《${bookObj.meta.title}》（作者：${bookObj.meta.author}，年份：${bookObj.meta.year || ''}）。
 本頁原文："""${plainProse}"""
 （針對本頁整體提問）讀者問題：${question || '請針對本頁做深入跨學科補充與時代考據。'}
-要求：正經嚴肅冷幽默與真實考據，禁止空洞形容詞與杜撰數據。回傳 JSON：{"answer":"160~260字繁體中文深度解答"}`;
-            const res = await callGeminiResilient(prompt, [], 0.35);
+要求：冷靜嚴謹冷幽默與真實考據，禁止空洞形容詞、過度戲劇化腦補與杜撰數據。回傳 JSON：{"answer":"160~260字繁體中文深度解答"}`, [], 0.25, { deepMode: false });
+              answerText = res.answer || '';
+            }
             const qaItem = {
               id: 'qa_' + Date.now(),
               quote: '',
-              askType: '整頁自由提問',
+              askType: isDeep ? '整頁深度提問' : '整頁自由提問',
               question: question || '整頁總覽提問',
-              answer: res.answer || '',
+              answer: answerText,
               createdAt: new Date().toISOString()
             };
             page.qaThreads = Array.isArray(page.qaThreads) ? page.qaThreads : [];
@@ -11139,7 +11450,7 @@ ${plainProse}
           const info = getCurrentContentPageInfo();
           if (!info.bookId || info.contentIdx === null) { showToast('請先開啟一本書的內文頁'); return; }
           jellyInput.value = '';
-          submitBookInquiry({ bookId: info.bookId, contentIdx: info.contentIdx, quote: '', askTypes: ['自由提問'], question: q });
+          submitBookInquiry({ bookId: info.bookId, contentIdx: info.contentIdx, quote: '', askTypes: ['自由提問'], question: q, deepMode: jellyDeepMode });
         }
       });
       jellyInput.addEventListener('keydown', e => {
@@ -11176,45 +11487,93 @@ ${plainProse}
       // ----- Selection Floating 4-Icon Action Bar -----
       const selBar = document.getElementById('selection-float-bar');
       let curSelectionCtx = null;
+      let lastSelBarTouchAt = 0;
+      let selChangeTimer = null;
 
       function hideSelectionBar() {
         selBar.classList.remove('is-open');
       }
 
+      function extractCleanSelectionText(sel) {
+        if (!sel || sel.rangeCount === 0) return '';
+        try {
+          const frag = sel.getRangeAt(0).cloneContents();
+          const tmp = document.createElement('div');
+          tmp.appendChild(frag);
+          tmp.querySelectorAll('.lex-badge, .inline-crescent-well, .inline-user-note-well, .inline-mobile-annot-well, .page-further-reading-card, .edit-unit-actions, .crescent-edit-bar, button').forEach(el => el.remove());
+          return (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+        } catch (_) {
+          return (sel.toString() || '').replace(/[◦¹²³⁴]/g, '').replace(/\s+/g, ' ').trim();
+        }
+      }
+
       function checkTextSelection() {
         const sel = window.getSelection();
-        if (!sel || sel.isCollapsed || !sel.toString().trim()) {
-          hideSelectionBar();
+        if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+          if (Date.now() - lastSelBarTouchAt > 3600) hideSelectionBar();
+          return;
+        }
+        const cleanText = extractCleanSelectionText(sel);
+        if (!cleanText) {
+          if (Date.now() - lastSelBarTouchAt > 3600) hideSelectionBar();
           return;
         }
         const anchorNode = sel.anchorNode;
-        const el = anchorNode && (anchorNode.nodeType === 3 ? anchorNode.parentElement : anchorNode);
+        const focusNode = sel.focusNode;
+        const el = (anchorNode && (anchorNode.nodeType === 3 ? anchorNode.parentElement : anchorNode))
+          || (focusNode && (focusNode.nodeType === 3 ? focusNode.parentElement : focusNode));
         const surf = el ? el.closest('.page-surface') : null;
         if (!surf || !el.closest('.prose-body')) {
-          hideSelectionBar();
+          if (Date.now() - lastSelBarTouchAt > 3600) hideSelectionBar();
           return;
         }
         const cIdx = surf.dataset.contentPageIdx !== undefined ? Number(surf.dataset.contentPageIdx) : null;
-        const rect = sel.getRangeAt(0).getBoundingClientRect();
-        if (!rect.width && !rect.height) return;
+        const range = sel.getRangeAt(0);
+        const rects = range.getClientRects();
+        const rect = (rects && rects.length ? rects[0] : null) || range.getBoundingClientRect();
+        if (!rect || (!rect.width && !rect.height)) return;
 
         curSelectionCtx = {
-          text: sel.toString().trim(),
+          text: cleanText,
           bookId: FolioLibraryState.activeBookId,
           contentIdx: cIdx
         };
-        const left = Math.max(12, Math.min(window.innerWidth - 160, rect.left + rect.width / 2 - 74));
-        const top = rect.top > 96 ? rect.top - 48 : rect.bottom + 10;
+        const barW = 156;
+        const left = Math.max(12, Math.min(window.innerWidth - barW - 12, rect.left + rect.width / 2 - barW / 2));
+        const top = rect.top > 112 ? rect.top - 52 : Math.min(window.innerHeight - 64, rect.bottom + 14);
         selBar.style.left = `${Math.round(left)}px`;
         selBar.style.top = `${Math.round(top)}px`;
         selBar.classList.add('is-open');
       }
 
-      bookStageEl.addEventListener('pointerup', () => setTimeout(checkTextSelection, 60));
+      selBar.addEventListener('pointerdown', e => {
+        lastSelBarTouchAt = Date.now();
+        if (e.pointerType === 'mouse') e.preventDefault();
+      });
+
+      document.addEventListener('pointerdown', e => {
+        if (!selBar.classList.contains('is-open')) return;
+        if (e.target.closest('#selection-float-bar') || e.target.closest('#btn-guide-tooltip')) {
+          lastSelBarTouchAt = Date.now();
+          return;
+        }
+        lastSelBarTouchAt = 0;
+        setTimeout(() => {
+          const sel = window.getSelection();
+          if (!sel || sel.isCollapsed) hideSelectionBar();
+        }, 120);
+      });
+
+      bookStageEl.addEventListener('pointerup', () => setTimeout(checkTextSelection, 90));
+      bookStageEl.addEventListener('touchend', () => setTimeout(checkTextSelection, 180), { passive: true });
       document.addEventListener('selectionchange', () => {
+        clearTimeout(selChangeTimer);
         const sel = window.getSelection();
-        if (!sel || sel.isCollapsed) hideSelectionBar();
-        else if (isMobileViewport()) setTimeout(checkTextSelection, 120);
+        if (!sel || sel.isCollapsed) {
+          if (Date.now() - lastSelBarTouchAt > 3600) hideSelectionBar();
+        } else {
+          selChangeTimer = setTimeout(checkTextSelection, 120);
+        }
       });
 
       document.getElementById('sel-heart-btn').addEventListener('click', async () => {
@@ -11231,9 +11590,10 @@ ${plainProse}
         bookObj.meta.updatedAt = new Date().toISOString();
         FolioLibraryState.saveLocalBook(bookObj);
         FolioCloud.post('updatePageInteractions', { bookId, pageIndex: contentIdx, patch: { hearts: page.hearts } }).catch(() => {});
+        lastSelBarTouchAt = 0;
         hideSelectionBar();
-        loadBookIntoReader(bookId, contentIdx, { skipCloud: true });
-        showToast('已收進本書愛心內容集');
+        await loadBookIntoReader(bookId, contentIdx, { skipCloud: true });
+        showToast('已收進本書愛心內容集並於文中劃記');
       });
 
       let pendingNoteTarget = null;
@@ -11245,11 +11605,12 @@ ${plainProse}
         pendingNoteTarget = { ...curSelectionCtx };
         document.getElementById('un-quote-preview').textContent = `「${pendingNoteTarget.text}」`;
         document.getElementById('un-note-text').value = '';
+        lastSelBarTouchAt = 0;
         hideSelectionBar();
         openStudioModal('user-note-modal');
       });
 
-      document.getElementById('un-save-btn').addEventListener('click', () => {
+      document.getElementById('un-save-btn').addEventListener('click', async () => {
         if (!pendingNoteTarget) return;
         const content = document.getElementById('un-note-text').value.trim();
         if (!content) { showToast('請輸入附註內容'); return; }
@@ -11263,7 +11624,11 @@ ${plainProse}
         FolioLibraryState.saveLocalBook(bookObj);
         FolioCloud.post('updatePageInteractions', { bookId, pageIndex: contentIdx, patch: { userNotes: page.userNotes } }).catch(() => {});
         closeStudioModal('user-note-modal');
-        showToast('個人附註已儲存');
+        activePageFilters.userNotes = true;
+        const pfUserBtn = document.querySelector('#page-filter-bar .pf-btn[data-pf="userNotes"]');
+        if (pfUserBtn) pfUserBtn.classList.add('is-on');
+        await loadBookIntoReader(bookId, contentIdx, { skipCloud: true });
+        showToast('個人附註已儲存並展開於原文行下');
       });
 
       let pendingAskTarget = null;
@@ -11273,6 +11638,8 @@ ${plainProse}
         box.textContent = quoteText ? `「${quoteText}」` : '（針對目前整頁內容發起提問）';
         document.querySelectorAll('#ask-type-grid .ask-type-chip').forEach(c => c.classList.remove('is-selected'));
         document.getElementById('ask-custom-input').value = '';
+        const deepChk = document.getElementById('ask-deep-mode');
+        if (deepChk) deepChk.checked = false;
         openStudioModal('ask-ai-modal');
       }
 
@@ -11284,6 +11651,7 @@ ${plainProse}
           showToast('請於書籍內文頁選取句子');
           return;
         }
+        lastSelBarTouchAt = 0;
         hideSelectionBar();
         openAskAiModal(curSelectionCtx.bookId, curSelectionCtx.contentIdx, curSelectionCtx.text);
       });
@@ -11295,13 +11663,15 @@ ${plainProse}
           showToast('請至少點選一種查詢類型或輸入問題');
           return;
         }
+        const deepMode = Boolean(document.getElementById('ask-deep-mode')?.checked);
         closeStudioModal('ask-ai-modal');
         submitBookInquiry({
           bookId: pendingAskTarget.bookId,
           contentIdx: pendingAskTarget.contentIdx,
           quote: pendingAskTarget.quote,
           askTypes: selectedTypes,
-          question: customQ
+          question: customQ,
+          deepMode
         });
       });
 
