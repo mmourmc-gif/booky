@@ -3699,13 +3699,103 @@
       color: var(--accent-blue);
     }
 
-    /* High-Res Sharp Highlighter Preview & Right-Pinned '+' Button */
+    /* Full-Screen Responsive Highlighter Studio (Desktop / Tablet / Mobile) */
+    #page-capture-modal {
+      padding: 0;
+    }
+    #page-capture-modal .studio-modal.is-capture-fullscreen {
+      width: 100vw;
+      height: 100dvh;
+      max-width: 100vw;
+      max-height: 100dvh;
+      border: none;
+      border-radius: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--desk-bg);
+    }
+    #page-capture-modal .studio-modal.is-capture-fullscreen::before,
+    #page-capture-modal .studio-modal.is-capture-fullscreen::after {
+      display: none;
+    }
+    .capture-top-strip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--hud-bg);
+      border-bottom: 1px solid var(--hud-border);
+      flex-shrink: 0;
+      z-index: 5;
+    }
+    .capture-top-strip .studio-select,
+    .capture-top-strip .studio-input {
+      padding: 4px 7px;
+      font-size: 11px;
+    }
+    .capture-canvas-viewport {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      background: rgba(16, 18, 22, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #page-capture-modal .highlighter-stage {
+      width: 100%;
+      height: 100%;
+      max-height: none;
+      min-height: 0;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+    }
     .highlighter-canvas-wrap {
       transform-origin: 0 0;
     }
     .highlighter-canvas-wrap img {
-      max-height: 54vh;
+      max-width: 96vw;
+      max-height: calc(100dvh - 122px);
+      width: auto;
+      height: auto;
       image-rendering: high-quality;
+    }
+    .capture-bottom-dock {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px));
+      background: var(--hud-bg);
+      border-top: 1px solid var(--hud-border);
+      flex-shrink: 0;
+      z-index: 6;
+    }
+    .capture-bottom-dock .highlighter-toolbar {
+      margin: 0;
+      padding: 3px 6px;
+      border: none;
+      background: transparent;
+      flex: 1 1 auto;
+    }
+    @media (max-width: 720px) {
+      .capture-top-strip {
+        padding: 5px 7px;
+        gap: 4px;
+      }
+      .capture-bottom-dock {
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+      }
+      .highlighter-canvas-wrap img {
+        max-width: 99vw;
+        max-height: calc(100dvh - 148px);
+      }
     }
     .add-page-circle-btn.is-empty-right-center {
       left: 50% !important;
@@ -3768,7 +3858,8 @@
     }
 
     /* Edit Mode: Page Delete + Single Note/Lexicon Delete & Renew Controls */
-    .page-delete-btn {
+    .page-delete-btn,
+    .page-clear-derived-btn {
       position: absolute;
       top: 14px;
       right: 16px;
@@ -3786,9 +3877,17 @@
       cursor: pointer;
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
     }
+    .page-clear-derived-btn {
+      right: 48px;
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+    }
     .page-surface.is-left .page-delete-btn { right: auto; left: 16px; }
-    .page-delete-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.7; }
-    body.is-edit-mode .page-delete-btn { display: inline-flex; }
+    .page-surface.is-left .page-clear-derived-btn { right: auto; left: 48px; }
+    .page-delete-btn svg,
+    .page-clear-derived-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+    body.is-edit-mode .page-delete-btn,
+    body.is-edit-mode .page-clear-derived-btn { display: inline-flex; }
 
     .edit-unit-actions {
       display: none;
@@ -3904,7 +4003,7 @@
       gap: 5px;
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      touch-action: pan-y;
+      touch-action: none;
       transition:
         left 0.56s cubic-bezier(0.34, 1.56, 0.64, 1),
         right 0.56s cubic-bezier(0.34, 1.56, 0.64, 1),
@@ -3915,10 +4014,13 @@
         padding 0.38s ease,
         opacity 0.25s ease;
     }
+    .bottom-jelly-bar.is-dragging-jelly {
+      transition: none !important;
+    }
     .bottom-jelly-bar.is-docked-left,
     .bottom-jelly-bar.is-docked-right {
-      width: 12px;
-      height: 54px;
+      width: 16px;
+      height: 60px;
       padding: 0;
       border-radius: 99px;
       justify-content: center;
@@ -3927,12 +4029,18 @@
       border-color: var(--accent-control);
       box-shadow: 0 6px 18px var(--control-halo);
     }
+    .bottom-jelly-bar.is-docked-left::after,
+    .bottom-jelly-bar.is-docked-right::after {
+      content: "";
+      position: absolute;
+      inset: -12px -18px;
+    }
     .bottom-jelly-bar.is-docked-left {
       left: 6px;
       transform: translateX(0) scaleY(1.06);
     }
     .bottom-jelly-bar.is-docked-right {
-      left: calc(100vw - 18px);
+      left: calc(100vw - 22px);
       transform: translateX(0) scaleY(1.06);
     }
     .bottom-jelly-bar.is-docked-left > *:not(.jelly-dock-glyph),
@@ -5295,6 +5403,15 @@
           </label>
         </div>
         <div class="studio-field">
+          <label for="nb-reality">文本性質（用於區分史實地理考據 vs 文學虛構隱喻）</label>
+          <select id="nb-reality" class="studio-select">
+            <option value="auto">自動判斷（隨章節／篇目性質動態識別）</option>
+            <option value="nonfiction">真實紀實／史地學術／傳記散文</option>
+            <option value="fiction">文學虛構／小說／寓言神話</option>
+            <option value="hybrid">虛實交錯（如自傳小說、歷史演義、含序跋小說）</option>
+          </select>
+        </div>
+        <div class="studio-field">
           <label for="nb-book-intro">書籍本身介紹</label>
           <textarea id="nb-book-intro" class="studio-textarea" placeholder="簡述本書主題、領域與時代背景..."></textarea>
         </div>
@@ -5364,38 +5481,38 @@
     </div>
   </div>
 
-  <!-- STEP 2C: Page Photo Capture & Dual-Color Highlighter Board -->
+  <!-- STEP 2C: Page Photo Capture & Full-Screen Dual-Color Highlighter Studio -->
   <div id="page-capture-modal" class="studio-modal-backdrop" aria-hidden="true">
-    <div class="studio-modal is-wide" role="dialog" aria-label="逐頁拍照與雙色螢光筆劃記">
-      <div class="studio-modal-head">
-        <span class="studio-modal-title">逐頁拍照 · 雙色螢光筆劃記</span>
-        <span class="studio-modal-code">SCAN &amp; HIGHLIGHT</span>
+    <div class="studio-modal is-capture-fullscreen" role="dialog" aria-label="全畫面逐頁拍照與雙色螢光筆劃記">
+      <div class="capture-top-strip">
+        <select id="cap-book-select" class="studio-select" style="width:auto;max-width:190px;flex:1 1 120px;"></select>
+        <button id="btn-open-new-book-from-cap" class="studio-btn" type="button" style="padding:4px 8px;">＋新書</button>
+        <input id="cap-folio" class="studio-input" type="text" placeholder="頁碼" style="width:62px;" />
+        <input id="cap-chapter-tag" class="studio-input" type="text" placeholder="章節(選)" style="width:82px;" />
+        <span id="cap-carryover-hint" style="font-size:10px;color:var(--ink-faint);white-space:nowrap;">緩衝：無</span>
+        <label class="studio-switch" style="font-size:10px;color:var(--accent-blue);margin-left:auto;">
+          <input id="cap-speed-toggle" type="checkbox" />
+          <span>Speed</span>
+        </label>
         <button class="studio-modal-close" type="button" data-close-modal="page-capture-modal">×</button>
       </div>
 
-      <div class="studio-section studio-grid-2">
-        <div class="studio-field">
-          <label for="cap-book-select">目標書籍</label>
-          <div class="studio-row-inline">
-            <select id="cap-book-select" class="studio-select" style="flex:1;"></select>
-            <button id="btn-open-new-book-from-cap" class="studio-btn" type="button">＋新書</button>
+      <div class="capture-canvas-viewport">
+        <div id="highlighter-stage" class="highlighter-stage">
+          <div id="hl-empty-hint" style="padding:36px 16px;text-align:center;color:#d6d2c8;font-size:12px;">
+            點擊下方相機圖標即可「拍照」或「從相簿選取書頁」進入全畫面劃記。<br />
+            <span style="font-size:10.5px;opacity:0.8;">手機雙指捏合縮放／拖曳；電腦滾輪縮放／按壓滾輪拖曳，單指或左鍵直接劃記。</span>
           </div>
-        </div>
-        <div class="studio-grid-2">
-          <div class="studio-field">
-            <label for="cap-folio">實體書頁碼 (Folio)</label>
-            <input id="cap-folio" class="studio-input" type="text" placeholder="例如：104" />
-          </div>
-          <div class="studio-field">
-            <label for="cap-chapter-tag">章節標籤（選填）</label>
-            <input id="cap-chapter-tag" class="studio-input" type="text" placeholder="例如：CAP. VI" />
+          <div id="hl-canvas-wrap" class="highlighter-canvas-wrap" style="display:none;">
+            <img id="hl-base-img" alt="書頁預覽" />
+            <canvas id="hl-draw-canvas"></canvas>
           </div>
         </div>
       </div>
 
-      <div class="studio-section">
+      <div class="capture-bottom-dock">
         <div class="highlighter-toolbar">
-          <label class="hl-icon-btn" style="width:auto;padding:0 9px;gap:5px;background:var(--accent-blue);border-color:var(--accent-blue);color:#fff;" data-tip="拍攝照片或從相簿選取書頁">
+          <label class="hl-icon-btn" style="width:auto;padding:0 10px;gap:5px;background:var(--accent-blue);border-color:var(--accent-blue);color:#fff;" data-tip="拍攝照片或從相簿選取書頁">
             <svg viewBox="0 0 16 16"><path d="M2.5 5h2l1.2-1.8h4.6L11.5 5h2a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><circle cx="8" cy="9" r="2.1"/></svg>
             <input id="cap-photo-input" type="file" accept="image/*" hidden />
           </label>
@@ -5405,7 +5522,7 @@
           <button id="hl-btn-sent" class="hl-icon-btn" type="button" aria-label="青筆劃句子" data-tip="青色螢光筆：劃記不懂的句子">
             <span class="hl-swatch is-sent"></span>
           </button>
-          <input id="hl-brush-size" type="range" min="10" max="42" value="22" title="筆刷粗細" style="width:58px;" />
+          <input id="hl-brush-size" type="range" min="10" max="42" value="22" title="筆刷粗細" style="width:52px;" />
           <button id="hl-btn-undo" class="hl-icon-btn" type="button" aria-label="上一步" data-tip="上一步（復原筆畫）" data-tip-repeat="true">
             <svg viewBox="0 0 16 16"><path d="M5 6.5H10.5a3 3 0 0 1 0 6H7.5"/><polyline points="6.5 4 4 6.5 6.5 9"/></svg>
           </button>
@@ -5418,33 +5535,9 @@
           <button id="hl-btn-clear" class="hl-icon-btn" type="button" aria-label="清除全部劃記" data-tip="清除全部螢光筆劃記">
             <svg viewBox="0 0 16 16"><path d="M3 4.5h10M6 4.5V3h4v1.5M5 4.5l.6 8.5h4.8l.6-8.5"/></svg>
           </button>
-          <span id="hl-zoom-badge" style="margin-left:auto;font-family:var(--font-body);font-size:10px;color:var(--ink-faint);">1.0×</span>
+          <span id="hl-zoom-badge" style="font-family:var(--font-body);font-size:10px;color:var(--ink-faint);">1.0×</span>
         </div>
-
-        <div id="highlighter-stage" class="highlighter-stage">
-          <div id="hl-empty-hint" style="padding:36px 16px;text-align:center;color:var(--ink-faint);font-size:11.5px;">
-            點擊左上角相機圖標即可「拍照」或「從相簿選取書頁」。<br />
-            <span style="font-size:10px;opacity:0.85;">手機雙指捏合縮放／拖曳；電腦滾輪縮放／按壓滾輪拖曳，單指或左鍵直接劃記。</span>
-          </div>
-          <div id="hl-canvas-wrap" class="highlighter-canvas-wrap" style="display:none;">
-            <img id="hl-base-img" alt="書頁預覽" />
-            <canvas id="hl-draw-canvas"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <div class="studio-row-inline" style="justify-content:space-between;gap:10px;">
-        <div style="display:flex;flex-direction:column;gap:4px;">
-          <span id="cap-carryover-hint" style="font-size:10.5px;color:var(--ink-faint);">跨頁緩衝：無待銜接句段</span>
-          <label class="studio-switch" style="font-size:10.5px;color:var(--accent-blue);">
-            <input id="cap-speed-toggle" type="checkbox" />
-            <span>Speed 快速模式（關閉時預設深度實查與嚴謹學術校核；勾選可加速生成）</span>
-          </label>
-        </div>
-        <div class="studio-row-inline">
-          <button class="studio-btn" type="button" data-close-modal="page-capture-modal">關閉</button>
-          <button id="btn-submit-page-job" class="studio-btn is-primary" type="button" disabled>送交背景四階段 AI 產出</button>
-        </div>
+        <button id="btn-submit-page-job" class="studio-btn is-primary" type="button" disabled style="padding:7px 14px;flex-shrink:0;">送出解析</button>
       </div>
     </div>
   </div>
@@ -6599,6 +6692,14 @@
         if (typeof contentPIdx === 'number' && contentPIdx >= 0) {
           surface.dataset.contentPageIdx = String(contentPIdx);
           if (!(!isLeft && sp.isTransOnly)) {
+            const clearDerivedBtn = document.createElement('button');
+            clearDerivedBtn.type = 'button';
+            clearDerivedBtn.className = 'page-clear-derived-btn';
+            clearDerivedBtn.dataset.clearDerivedPage = String(contentPIdx);
+            clearDerivedBtn.dataset.tip = '清空本頁衍生編註／翻譯／筆記（保留純原文以便重新生成）';
+            clearDerivedBtn.innerHTML = `<svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.3-3.4"/><polyline points="13 2.5 13 5.5 10 5.5"/></svg>`;
+            surface.appendChild(clearDerivedBtn);
+
             const delPageBtn = document.createElement('button');
             delPageBtn.type = 'button';
             delPageBtn.className = 'page-delete-btn';
@@ -9994,7 +10095,7 @@
             try {
               setProgress('Stage 1/1：辨識封面圖片中...', 40);
               const prompt = `請辨識這張書籍封面圖片的書名與作者，並以繁體中文補充書籍介紹與作者介紹，嚴格回傳單一 JSON 物件：
-{"title":"原文書名","author":"作者","year":"出版年份(未知填空字串)","language":"en|ja|fr|de|zh|other","bookIntro":"120字內書籍介紹","authorIntro":"120字內作者介紹"}`;
+{"title":"原文書名","author":"作者","year":"出版年份(未知填空字串)","language":"en|ja|fr|de|zh|other","realityMode":"nonfiction|fiction|hybrid","bookIntro":"120字內書籍介紹","authorIntro":"120字內作者介紹"}`;
               const info = await callGeminiResilient(prompt, [imgSnap], 0.2, { deepMode: true });
               if (info.title) document.getElementById('nb-title').value = info.title;
               if (info.author) document.getElementById('nb-author').value = info.author;
@@ -10002,6 +10103,9 @@
               if (info.language) {
                 nbLang.value = info.language;
                 nbZhEnWrap.style.display = info.language === 'zh' ? 'block' : 'none';
+              }
+              if (info.realityMode && document.getElementById('nb-reality')) {
+                document.getElementById('nb-reality').value = info.realityMode;
               }
               if (info.bookIntro) document.getElementById('nb-book-intro').value = info.bookIntro;
               if (info.authorIntro) document.getElementById('nb-author-intro').value = info.authorIntro;
@@ -10031,6 +10135,7 @@
             author,
             year: document.getElementById('nb-year').value.trim(),
             language: nbLang.value,
+            realityMode: document.getElementById('nb-reality')?.value || 'auto',
             translateDefaultToEn: nbLang.value === 'zh' && document.getElementById('nb-zh-to-en').checked,
             coverUrl: nbCoverUrl.value.trim(),
             coverColor: nbSelectedWernerColor,
@@ -10850,6 +10955,121 @@
         return clean;
       }
 
+      // Simplified Real-World Coastlines [lon, lat] for Deterministic Geographic SVG Projection
+      const GEO_COASTLINES = [
+        // East Asia & China & Indochina Coastline
+        [[72,22],[78,8],[82,16],[88,22],[92,20],[98,10],[104,1.3],[103,10],[108,16],[108,21.5],[114,22.3],[119,25],[121.8,31],[120,35],[122,37.5],[118,39],[121,40.5],[124,40],[126,35],[129,35.2],[129.5,38],[135,44],[141,52]],
+        // Taiwan
+        [[120.1,22.0],[120.0,23.5],[121.5,25.2],[121.9,24.8],[121.4,22.9],[120.8,21.9],[120.1,22.0]],
+        // Japan (Honshu-Kyushu-Hokkaido simplified)
+        [[130.5,31.5],[131,34],[135.5,34.6],[139.8,35.6],[140.9,38],[141.5,41],[145,43.5],[141.5,45.2],[139.8,41],[136.5,36.8],[132.5,35],[130.5,33.5],[130.5,31.5]],
+        // Europe & Mediterranean
+        [[-9,37],[-9,43],[-2,43.5],[-4.5,48.3],[2,51],[8.5,54],[8,57],[12,56],[10,59],[5,61],[14,68],[28,71],[22,60],[28,60],[24,57],[19,54.5],[14,54],[18,45],[12,44],[16,38],[12,41],[5,43.3],[3,42.5],[-5.5,36],[-9,37]],
+        // Great Britain & Ireland
+        [[-5.5,50],[-3,51.5],[-4.5,54.5],[-6,58.5],[-2,57.5],[-1,53],[1.7,52.5],[1,51],[-5.5,50]],
+        [[-10,51.5],[-10,54.3],[-6,55.2],[-6,52.2],[-10,51.5]],
+        // Africa
+        [[-6,35.8],[10,37],[12,33],[25,31.5],[32.5,31.2],[43,12],[51,12],[40,-4],[35,-20],[28,-33],[18.4,-34.4],[12,-16],[9,4],[3,6],[-8,4.5],[-17,14.7],[-13,28],[-6,35.8]],
+        // North America
+        [[-166,65],[-140,60],[-124,48],[-122,37],[-117,32.5],[-105,20],[-92,15],[-83,9],[-88,21],[-97,26],[-82,25],[-81,31],[-75,35],[-70,42],[-60,46],[-64,60],[-95,69],[-135,70],[-166,65]],
+        // South America
+        [[-80,9],[-72,12],[-61,10],[-50,0],[-35,-6],[-38,-14],[-42,-23],[-53,-34],[-65,-42],[-68,-55],[-74,-52],[-72,-35],[-71,-18],[-81,-5],[-78,2],[-80,9]],
+        // Australia
+        [[114,-22],[129,-15],[136,-12],[142,-11],[146,-18],[153,-28],[150,-37],[141,-38],[132,-32],[115,-34],[114,-22]]
+      ];
+
+      function renderVerifiedGeoSvgMap(geo) {
+        if (!geo || !Array.isArray(geo.points) || !geo.points.length) return '';
+        const W = 160, H = 88;
+        if (geo.isFictionalMap) {
+          const pts = geo.points.slice(0, 6);
+          const n = pts.length;
+          const cx0 = W / 2, cy0 = H / 2 + 2;
+          const nodes = pts.map((p, i) => {
+            const ang = (i / Math.max(1, n)) * Math.PI * 2 - Math.PI / 2;
+            const rx = n === 1 ? 0 : 48, ry = n === 1 ? 0 : 24;
+            return { x: cx0 + Math.cos(ang) * rx, y: cy0 + Math.sin(ang) * ry, label: p.label || '' };
+          });
+          const edges = (Array.isArray(geo.edges) ? geo.edges : []).map(([a, b]) => {
+            const p1 = nodes[a], p2 = nodes[b];
+            return (p1 && p2) ? `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="var(--accent-blue)" stroke-width="0.9" stroke-dasharray="2.5 2"/>` : '';
+          }).join('');
+          const pins = nodes.map(nd => `<circle cx="${nd.x.toFixed(1)}" cy="${nd.y.toFixed(1)}" r="2.6" fill="var(--accent-red)"/><text x="${nd.x.toFixed(1)}" y="${Math.max(10, nd.y - 5).toFixed(1)}" text-anchor="middle" font-family="Roboto Mono, sans-serif" font-size="5.5" font-weight="700" fill="var(--ink-heading)">${escapeHtml(nd.label)}</text>`).join('');
+          return `<svg class="hud-diagram" viewBox="0 0 ${W} ${H}" fill="none"><rect x="1" y="1" width="${W - 2}" height="${H - 2}" stroke="var(--ink-hairline)" stroke-width="0.6" stroke-dasharray="2 2"/><text x="6" y="9" font-family="Roboto Mono, sans-serif" font-size="4.8" fill="var(--ink-faint)">FICTIONAL / RELATIONAL MAP</text>${edges}${pins}</svg>`;
+        }
+
+        const validPts = geo.points.filter(p => Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon)));
+        if (!validPts.length) return '';
+
+        const lats = validPts.map(p => Number(p.lat));
+        const lons = validPts.map(p => Number(p.lon));
+        let minLat = Math.min(...lats), maxLat = Math.max(...lats);
+        let minLon = Math.min(...lons), maxLon = Math.max(...lons);
+        const spanLat = Math.max(4, maxLat - minLat);
+        const spanLon = Math.max(5, maxLon - minLon);
+        const padLat = Math.max(2.5, spanLat * 0.48);
+        const padLon = Math.max(3.5, spanLon * 0.48);
+        minLat = Math.max(-80, minLat - padLat);
+        maxLat = Math.min(82, maxLat + padLat);
+        minLon = Math.max(-180, minLon - padLon);
+        maxLon = Math.min(180, maxLon + padLon);
+
+        const midLatRad = ((minLat + maxLat) * 0.5) * (Math.PI / 180);
+        const cosLat = Math.max(0.35, Math.cos(midLatRad));
+        const dLon = (maxLon - minLon) * cosLat;
+        const dLat = (maxLat - minLat);
+        const innerW = W - 20, innerH = H - 18;
+        const scale = Math.min(innerW / Math.max(0.1, dLon), innerH / Math.max(0.1, dLat));
+        const usedW = dLon * scale, usedH = dLat * scale;
+        const ox = 10 + (innerW - usedW) * 0.5;
+        const oy = 10 + (innerH - usedH) * 0.5;
+
+        const proj = (lon, lat) => ({
+          x: ox + (lon - minLon) * cosLat * scale,
+          y: oy + (maxLat - lat) * scale
+        });
+
+        const coastPaths = GEO_COASTLINES.map(poly => {
+          const pts = poly.map(([lo, la]) => proj(lo, la));
+          return `<polyline points="${pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="rgba(128,128,128,0.08)" stroke="var(--ink-hairline)" stroke-width="0.75"/>`;
+        }).join('');
+
+        const projNodes = validPts.map(p => {
+          const xy = proj(Number(p.lon), Number(p.lat));
+          return { x: xy.x, y: xy.y, label: p.label || '' };
+        });
+
+        const edgesSvg = (Array.isArray(geo.edges) ? geo.edges : []).map(([a, b]) => {
+          const p1 = projNodes[a], p2 = projNodes[b];
+          if (!p1 || !p2) return '';
+          const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2 - Math.min(12, Math.hypot(p2.x - p1.x, p2.y - p1.y) * 0.18);
+          return `<path d="M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}" stroke="var(--accent-blue)" stroke-width="1" stroke-dasharray="2.5 1.8" fill="none"/>`;
+        }).join('');
+
+        const placedLabels = [];
+        const pinsSvg = projNodes.map((nd, idx) => {
+          const offsets = [
+            { dx: 0, dy: -6, anchor: 'middle' },
+            { dx: 0, dy: 9, anchor: 'middle' },
+            { dx: 5, dy: 2, anchor: 'start' },
+            { dx: -5, dy: 2, anchor: 'end' }
+          ];
+          let best = offsets[0];
+          for (const off of offsets) {
+            const lx = nd.x + off.dx, ly = nd.y + off.dy;
+            if (lx < 16 || lx > W - 16 || ly < 9 || ly > H - 4) continue;
+            const clash = placedLabels.some(pl => Math.abs(pl.x - lx) < 26 && Math.abs(pl.y - ly) < 8);
+            if (!clash) { best = off; break; }
+          }
+          const fx = Math.max(14, Math.min(W - 14, nd.x + best.dx));
+          const fy = Math.max(9, Math.min(H - 4, nd.y + best.dy));
+          placedLabels.push({ x: fx, y: fy });
+          return `<circle cx="${nd.x.toFixed(1)}" cy="${nd.y.toFixed(1)}" r="2.5" fill="${idx === 0 ? 'var(--accent-red)' : 'var(--accent-blue)'}" stroke="var(--card-bg)" stroke-width="0.7"/><text x="${fx.toFixed(1)}" y="${fy.toFixed(1)}" text-anchor="${best.anchor}" font-family="Roboto Mono, GenSenRounded, sans-serif" font-size="5.5" font-weight="700" fill="var(--ink-heading)">${escapeHtml(nd.label)}</text>`;
+        }).join('');
+
+        return `<svg class="hud-diagram" viewBox="0 0 ${W} ${H}" fill="none"><defs><clipPath id="geoClip_${Math.random().toString(36).slice(2, 7)}"><rect x="1" y="1" width="${W - 2}" height="${H - 2}"/></clipPath></defs><rect x="1" y="1" width="${W - 2}" height="${H - 2}" stroke="var(--ink-hairline)" stroke-width="0.6"/><g clip-path="url(#${'geoClip_' + ''})"></g>${coastPaths.replace(/<polyline/g, '<polyline clip-path="inset(1px)"')}<text x="${W - 7}" y="10" text-anchor="end" font-family="Roboto Mono, sans-serif" font-size="5" font-weight="700" fill="var(--ink-faint)">N↑</text>${edgesSvg}${pinsSvg}</svg>`;
+      }
+
       function getClassicIconSvg(kind) {
         const icons = {
           allusion: '<svg viewBox="0 0 16 16"><path d="M3 10.5c2.5-1 4.2-3 5.5-5.5.8 1.5 2 2.4 4.5 2.5-2 1.2-3.4 2.8-4 5-1.4-1.3-3.5-1.7-6-2z"/></svg>',
@@ -10871,13 +11091,14 @@
             ? `<div class="hud-metrics">${rawCard.metrics.slice(0, 4).map(m => `<div><span class="hud-metric-val">${escapeHtml(m.val)}</span><span class="hud-metric-lbl">${escapeHtml(m.lbl)}</span></div>`).join('')}</div>`
             : '';
           const noteTxt = rawCard.note ? `<p class="annot-zh" style="margin:5px 0 0;">${escapeHtml(rawCard.note)}</p>` : '';
+          const geoSvg = rawCard.geo ? renderVerifiedGeoSvgMap(rawCard.geo) : '';
           return {
             key,
             category,
             type: 'hud',
             title: rawCard.title || '概念解析',
-            code: rawCard.code || 'FIG',
-            svg: sanitizeSvg(rawCard.svg) || '<svg class="hud-diagram" viewBox="0 0 160 36" fill="none"><line x1="8" y1="18" x2="152" y2="18" stroke="var(--accent-blue)" stroke-width="1.2"/><circle cx="80" cy="18" r="4" fill="var(--accent-red)"/></svg>',
+            code: rawCard.code || (geoSvg ? 'MAP' : 'FIG'),
+            svg: geoSvg || sanitizeSvg(rawCard.svg) || '<svg class="hud-diagram" viewBox="0 0 160 36" fill="none"><line x1="8" y1="18" x2="152" y2="18" stroke="var(--accent-blue)" stroke-width="1.2"/><circle cx="80" cy="18" r="4" fill="var(--accent-red)"/></svg>',
             body: metricsHtml + noteTxt
           };
         }
@@ -11459,17 +11680,24 @@ ${verifiedFacts ? `\n【檢索核對結果】:\n${verifiedFacts}\n` : ''}
             progressPct: 48 + prefixProgress
           });
 
-          const stage3aPrompt = `書籍：《${meta.title}》（作者：${meta.author}，年份：${meta.year || '不詳'}），書介：${meta.bookIntro || '無'}，作者介紹：${meta.authorIntro || '無'}。
+          const stage3aPrompt = `書籍：《${meta.title}》（作者：${meta.author}，年份：${meta.year || '不詳'}，全書性質：${meta.realityMode || 'auto'}），書介：${meta.bookIntro || '無'}，作者介紹：${meta.authorIntro || '無'}。
 本頁原文：
 """
 ${chunkProse}
 """
 讀者青筆劃記句段：${JSON.stringify(s1.highlightedSentences || [])}
-請擔任謹嚴的歷史、民俗與跨學科檔案編輯，規劃本頁的知識考據編註提案：
-【重要規則】：
-1. **不可忽略任何讀者劃記**：每一條「青筆劃記句段」都必須分別對應 1 則編註；此外，**凡本頁出現對現代讀者而言生僻的舊詞、古地名／會館機構名、傳統民俗制度、器物服飾或歷史掌故，皆須主動納入考據（共規劃 3~6 則互不重複的實質主題）**。
-2. **嚴格禁止空洞文學賞析**：${isChineseEffective ? '絕對不要給我寫「作者筆觸細膩」「展現角色內心波瀾」「運用白描對比」等文學鑑賞或讀後心得！若涉及文學評論，僅可引述「具名評論家或作者本人的真實書信／序跋自述」；其餘一律聚焦於「真實地理、歷史制度、民俗細節、名物構造或科學史實」。' : '聚焦可查證之歷史、科學、文化脈絡，避免空洞文學修辭讚嘆。'}
+
+【第一步：判斷全書與當前篇目「真實 vs 虛構」屬性】
+請先判斷「當前這一頁所屬的篇目／章節」（注意：小說的導言或歷史前言可能是真實學術論述，而正文章回則為虛構敘事；反之亦然）是屬於真實紀實（factual_nonfiction）、文學虛構（literary_fiction），還是虛實交錯（mixed_allegory）。
+並針對每一則編註提案額外標註 "isInventedOrFictional": true 或 false（該專有名詞／地名／人物是否為作者杜撰）：
+- 若為**真實存在**之歷史地名、器物、民俗或科學現象（isInventedOrFictional: false）：聚焦真實地理、歷史制度、民俗細節、名物構造或科學史實。
+- 若為**作者杜撰虛構**之人物、虛構地名、想像機構（isInventedOrFictional: true）：**嚴禁把它當作真實世界存在的事物去硬查假地理座標！**應考據「它可能影射或取材自哪個真實原型（若有明確學界共識）」、「命名的語義隱喻」，以及「此虛構設定在全書結構中的世界觀作用」。
+
+【第二步：規劃編註提案（3~6 則互不重複主題）】
+1. **不可忽略任何讀者劃記**：每一條「青筆劃記句段」都必須分別對應 1 則編註；此外，**凡本頁出現對現代讀者而言生僻的舊詞、古地名／會館機構名、傳統民俗制度、器物服飾或歷史掌故，皆須主動納入考據**。
+2. **嚴禁任何空洞文學賞析**：${isChineseEffective ? '絕對不要給我寫「作者筆觸細膩」「展現角色內心波瀾」「運用白描對比」等文學鑑賞或讀後心得！若涉及文學評論，僅可引述「具名評論家或作者本人的真實書信／序跋自述」；其餘一律聚焦於「真實地理、歷史制度、民俗細節、名物構造或科學史實」或虛構設定的原型與作用。' : '聚焦可查證之歷史、科學、文化脈絡或虛構設定原型作用，避免空洞文學修辭讚嘆。'}
 3. **緊扣本書背景**：《${meta.title}》（${meta.author}），嚴禁離題聯想無關的現代工程規範或政府技術文件。
+4. 請於回傳 JSON 頂層附上 "bookNature":"nonfiction|fiction|hybrid" 與 "passageNature":"factual_nonfiction|literary_fiction|mixed_allegory"，並在每則 proposal 內附上 "isInventedOrFictional": true|false。
 
 嚴格回傳 JSON：
 {
@@ -11503,17 +11731,22 @@ ${chunkProse}
 
           let completed3b = 0;
           const build3bTask = async (prop, i) => {
-            const textPassPrompt = `書籍：《${meta.title}》（作者：${meta.author}，年份：${meta.year || '不詳'}）。
+            const passageNature = s3a?.passageNature || 'mixed_allegory';
+            const isFictEntity = Boolean(prop.isInventedOrFictional);
+            const textPassPrompt = `書籍：《${meta.title}》（作者：${meta.author}，年份：${meta.year || '不詳'}，全書性質：${meta.realityMode || 'auto'}，當前篇目性質：${passageNature}）。
 本頁原文：
 """
 ${chunkProse}
 """
+標的片段：「${prop.anchorPhrase || ''}」（是否為作者杜撰虛構設定：${isFictEntity ? '是（虛構設定）' : '否（現實存在或傳統概念）'}）
 主題：${prop.topic}（類型：${prop.category}）
 核對素材：${prop.verifiedFactSeed || ''}
 
-請「先專心撰寫嚴謹考據本文」：
-1. 語調：冷靜、節制、可查證的學者筆調（略帶克制冷幽默，**嚴禁過度戲劇化渲染、腦補動機或誇大修辭**，禁止出現瑞士、HUD、版型等詞）。
-2. 學術與史實精度：凡涉及科學定律、物理機制或歷史數據，必須**準確交代其條件與真實數值**；若為歷史脈絡，請精確列出前後關鍵年份以構成時間軸；**不清楚或無確切史料佐證之處嚴禁臆測**。
+請撰寫嚴謹編註本文：
+1. ${isFictEntity
+  ? '【虛構名詞專責方向】此名詞屬於文學虛構設定，**嚴禁誤當作真實歷史地理硬湊假座標或史實**！請務實解析：①它可能影射或化用了什麼現實原型／歷史典故（有明確考證才寫）；②命名的字面與文化隱喻；③它在《' + meta.title + '》故事結構與世界觀中的功能。'
+  : '【實證考據方向】必須寫出真實年份、方位、形制、制度規矩或科學定律成立條件；嚴禁空泛文學賞析套話與無佐證臆測。'}
+2. 語調冷靜節制，禁止出現「瑞士排版」「HUD」「版型」等設計術語。
 嚴格回傳 JSON：
 {"enHead":"CONCISE ENGLISH TAG · ","zhHead":"4-9字繁中標題","body":"${isDeep ? '210~290' : '150~220'}字扎實繁體中文嚴謹編註"}`;
 
@@ -11572,14 +11805,12 @@ ${rawSearchFacts.slice(0, 1800)}
 """
 ${textRes.body || ''}
 """
-判斷準則：只要該段文本「涉及具體真實數字數據、時間先後脈絡（時間軸）、地理位置空間（地圖／點圖）、或物體結構形狀（示意圖）」，就必須為它設計對應的視覺圖表（**嚴禁編造文本以外的任何假百分比或假座標**！）；若純屬抽象文意則不需要圖表。
-
-請回傳單一 JSON：
-- 若不需要圖表：{"hasVisual":false}
-- 若涉及時間軸／空間地圖／物理幾何示意／數據點圖（hud）：
-{"hasVisual":true,"type":"hud","code":"MAP/TIME/FIG","svg":"<svg class='hud-diagram' viewBox='0 0 160 ${isDeep ? '72' : '58'}' fill='none'>...(繪製乾淨且${isDeep ? '結構細緻豐富' : '精準清晰'}的 SVG 時間軸、地圖路徑、點圖或構造線稿；僅用 var(--accent-blue)、var(--accent-red)、var(--accent-yellow)、var(--ink-heading)；文字 font-family='Roboto Mono, monospace' font-size='5.5' font-weight='700')...</svg>","metrics":[{"val":"文本中真實數值/年份","lbl":"標籤"},{"val":"對照真實數值/年份","lbl":"標籤"}]}
-- 若為明確的真實數值對比（swiss）：
-{"hasVisual":true,"type":"swiss","code":"DATA","rows":[{"label":"項目1","val":"真實數值或年份","pct":85,"color":"red"},{"label":"項目2","val":"真實數值或年份","pct":48,"color":"blue"}]}`;
+判斷準則：只要該段文本「涉及具體真實數字數據、時間先後脈絡（時間軸）、地理位置空間（地圖）、或物體結構形狀（示意圖）」，就必須設計視覺圖表；若純屬抽象文意則回傳 {"hasVisual":false}。
+【重要：地理地圖規則】若需要地圖，請**不要**自己寫 SVG，改回傳 "visualKind":"map" 與精確真實十進位經緯度 "geo"（系統會以真實海岸線數學投影繪製，保證位置絕對準確；若為純虛構地點關聯圖則設 isFictionalMap:true）：
+- 無圖表：{"hasVisual":false}
+- 地理地圖：{"hasVisual":true,"type":"hud","visualKind":"map","code":"MAP","geo":{"isFictionalMap":${isFictEntity},"points":[{"label":"地名(簡短)","lat":39.904,"lon":116.407},{"label":"地名2","lat":31.23,"lon":121.47}],"edges":[[0,1]]},"metrics":[{"val":"座標或距離","lbl":"方位"},{"val":"地點2","lbl":"關聯"}]}
+- 時間軸／物理結構線稿（hud）：{"hasVisual":true,"type":"hud","visualKind":"diagram","code":"TIME/FIG","svg":"<svg class='hud-diagram' viewBox='0 0 160 ${isDeep ? '72' : '58'}' fill='none'>...</svg>","metrics":[{"val":"真實數值/年份","lbl":"標籤"}]}
+- 真實數值長條對比（swiss）：{"hasVisual":true,"type":"swiss","code":"DATA","rows":[{"label":"項目1","val":"真實數值","pct":85,"color":"red"}]}`;
 
             const visRes = await callGeminiResilient(visualCheckPrompt, [], 0.15, { deepMode: isDeep });
             const cardPayload = visRes && visRes.hasVisual
@@ -11589,6 +11820,7 @@ ${textRes.body || ''}
                   type: visRes.type === 'swiss' ? 'swiss' : 'hud',
                   title: textRes.zhHead || prop.topic,
                   code: visRes.code || 'FIG',
+                  geo: visRes.geo || null,
                   svg: visRes.svg || '',
                   metrics: visRes.metrics || [],
                   rows: visRes.rows || [],
@@ -12414,13 +12646,12 @@ ${textRes.body || ''}
               const tmpDiv = document.createElement('div');
               tmpDiv.innerHTML = page.proseHtml || '';
               const plainProse = tmpDiv.textContent || '';
-              const prompt = `書籍：《${bookObj.meta.title}》（作者：${bookObj.meta.author}，年份：${bookObj.meta.year || ''}）。
+              const prompt = `書籍：《${bookObj.meta.title}》（作者：${bookObj.meta.author}，年份：${bookObj.meta.year || ''}，全書性質：${bookObj.meta.realityMode || 'auto'}）。
 本頁原文：
 """
 ${plainProse}
 """
-請換一個全新的知識切入角度，撰寫一則嚴謹可查證的學術編註（不可重複舊角度「${oldNote.zhHead || oldNote.title}」）。
-要求：冷靜節制、具克制的學者機智；跨學科連結（物質史、科學史、作者生平史實或歷史年代軸）；**嚴禁過度戲劇化、臆測動機或誤用物理／數學／科學定律**，不清楚之細節嚴禁編造。回傳 JSON：
+請先判斷當前篇目屬「真實紀實」或「文學虛構」，若探討之名詞為作者杜撰虛構，應解析其原型影射、命名隱喻或結構作用（不可硬套假現實座標）；並換一個全新切入角度撰寫嚴謹考據（不可重複舊角度「${oldNote.zhHead || oldNote.title}」），嚴禁空洞文學鑑賞與無佐證臆測。回傳 JSON：
 {"enHead":"ENGLISH TAG · ","zhHead":"全新繁中標題","body":"190~270字扎實繁體中文全新考據"}`;
               const gRes = await callGeminiGrounded(
                 `請針對《${bookObj.meta.title}》（${bookObj.meta.author}）與主題「${oldNote.zhHead || oldNote.title}」相關脈絡，以 Google 搜尋查證精確年份、跨學科科學定義、真實實證數據或作者生平事實：`,
@@ -12437,12 +12668,12 @@ ${plainProse}
               const visPrompt = `檢視這則定稿的編註文本：
 標題：${textRes.zhHead || ''}
 內文：${textRes.body || ''}
-只要內文涉及真實數字數據、時間軸、地理位置或物理構造，就生成對應 SVG 圖表或數據比較（嚴禁捏造假數據），否則回傳 {"hasVisual":false}。回傳單一 JSON：
-{"hasVisual":true|false,"type":"hud|swiss","code":"FIG/TIME","svg":"<svg class='hud-diagram' viewBox='0 0 160 68' fill='none'>...</svg>","metrics":[{"val":"...","lbl":"..."}],"rows":[{"label":"...","val":"...","pct":80,"color":"red"}]}`;
+只要涉及真實數字、時間軸、地理位置或構造，就生成圖表（若為地圖請勿手繪 SVG，改給真實十進位 lat/lon 的 "geo" 物件），否則回傳 {"hasVisual":false}。回傳單一 JSON：
+{"hasVisual":true|false,"type":"hud|swiss","code":"MAP/FIG/TIME","geo":{"isFictionalMap":false,"points":[{"label":"地名","lat":39.9,"lon":116.4}],"edges":[[0,1]]},"svg":"<svg class='hud-diagram' viewBox='0 0 160 68' fill='none'>...</svg>","metrics":[{"val":"...","lbl":"..."}],"rows":[{"label":"...","val":"...","pct":80,"color":"red"}]}`;
               const visRes = await callGeminiResilient(visPrompt, [], 0.15, { deepMode: true });
               const finalKey = keepOriginal ? `${noteKey}_v${Date.now().toString(36).slice(-4)}` : noteKey;
               const cardPayload = visRes && visRes.hasVisual
-                ? { key: finalKey, category: oldNote.category || 'allusion', type: visRes.type === 'swiss' ? 'swiss' : 'hud', title: textRes.zhHead, code: visRes.code || 'FIG', svg: visRes.svg || '', metrics: visRes.metrics || [], rows: visRes.rows || [], note: textRes.body }
+                ? { key: finalKey, category: oldNote.category || 'allusion', type: visRes.type === 'swiss' ? 'swiss' : 'hud', title: textRes.zhHead, code: visRes.code || 'FIG', geo: visRes.geo || null, svg: visRes.svg || '', metrics: visRes.metrics || [], rows: visRes.rows || [], note: textRes.body }
                 : { key: finalKey, category: oldNote.category || 'allusion', type: 'classical', enHead: textRes.enHead || 'NOTE · ', zhHead: textRes.zhHead, body: textRes.body };
               const rebuilt = buildStyledNoteObject(cardPayload);
               rebuilt.key = finalKey;
@@ -12538,6 +12769,72 @@ ${plainProse}
       bookStageEl.addEventListener('click', async e => {
         const bookId = FolioLibraryState.activeBookId;
         if (!bookId) return;
+
+        // Clear All Derived Content on Page (Keep Pure Original Text & Regenerate)
+        const clearDerivedBtn = e.target.closest('[data-clear-derived-page]');
+        if (clearDerivedBtn) {
+          e.stopPropagation();
+          const cIdx = Number(clearDerivedBtn.dataset.clearDerivedPage);
+          const bookObj = FolioLibraryState.loadLocalBook(bookId);
+          const pg = bookObj?.pages?.[cIdx];
+          if (!pg) return;
+          if (!confirm(`確定要清空第 ${pg.folio} 頁的所有編註、詞彙註釋、翻譯、愛心與個人附註（僅保留純原文以便重新生成）嗎？`)) return;
+
+          const stripDerivedTags = (htmlStr) => {
+            const box = document.createElement('div');
+            box.innerHTML = htmlStr || '';
+            box.querySelectorAll('.inline-crescent-well, .inline-user-note-well, .inline-mobile-annot-well, .heart-pin-badge, .lex-badge').forEach(n => n.remove());
+            box.querySelectorAll('.annot-anchor, .lex-word, .heart-crayon-mark, .user-note-anchor').forEach(sp => {
+              sp.replaceWith(document.createTextNode(sp.textContent));
+            });
+            return box.innerHTML;
+          };
+
+          pg.proseHtml = stripDerivedTags(pg.proseHtml);
+          if (Array.isArray(pg.pdfBlocks)) {
+            pg.pdfBlocks.forEach(b => {
+              b.proseHtml = stripDerivedTags(b.proseHtml);
+              b.translationHtml = '';
+            });
+          }
+          pg.notes = [];
+          pg.lexicon = {};
+          pg.translationHtml = '';
+          pg.furtherReading = [];
+          pg.hearts = [];
+          pg.userNotes = [];
+          pg.qaThreads = [];
+          bookObj.meta.updatedAt = new Date().toISOString();
+          FolioLibraryState.saveLocalBook(bookObj);
+
+          if (FolioVault.getGasUrl()) {
+            FolioCloud.post('updatePageInteractions', {
+              bookId,
+              pageIndex: cIdx,
+              patch: {
+                proseHtml: pg.proseHtml,
+                translationHtml: '',
+                pdfBlocks: pg.pdfBlocks || [],
+                notes: [],
+                lexicon: {},
+                furtherReading: [],
+                hearts: [],
+                userNotes: [],
+                qaThreads: []
+              }
+            }).catch(() => {});
+            FolioCloud.post('replaceBookPages', { bookId, pages: bookObj.pages }).catch(() => {});
+          }
+
+          await loadBookIntoReader(bookId, cIdx, { skipCloud: true });
+          const bType = bookObj.meta?.bookType;
+          if ((bType === 'pdf' || bType === 'epub') && confirm(`第 ${pg.folio} 頁衍生內容已清空！是否立即重新進行 AI 解析？`)) {
+            window.FolioStudio?.enrichExistingPageWithAi?.(bookId, cIdx);
+          } else {
+            showToast(`第 ${pg.folio} 頁衍生內容已清空，已保留純原文`);
+          }
+          return;
+        }
 
         // Delete Entire Page
         const delPageBtn = e.target.closest('[data-del-content-page]');
@@ -13306,13 +13603,15 @@ ${plainProse}
 
             if (quote) {
               setProgress(isDeep ? 'Pass 1/3：深度 Google 實查與嚴謹考據中...' : 'Pass 1/2：快速撰寫編註解答...', 38);
-              const prompt = `書籍：《${bookObj.meta.title}》（作者：${bookObj.meta.author}，年份：${bookObj.meta.year || ''}）。
+              const prompt = `書籍：《${bookObj.meta.title}》（作者：${bookObj.meta.author}，年份：${bookObj.meta.year || ''}，全書性質：${bookObj.meta.realityMode || 'auto'}）。
 本頁原文："""${plainProse}"""
 讀者選取來源：${srcLabel}
 讀者選取的句段：「${quote}」
 提問方向：${(askTypes || []).join('、') || '深入解析'}
-讀者補充提問：${question || '請針對選取句段做深度跨學科考據'}
-要求：以冷靜節制、可查證的博物學人語調作答（適度冷幽默，**嚴禁過度戲劇化揣測、腦補動機或誤用科學物理法則**）；凡涉及年代或定律須準確無誤，不清楚處寧可留白。回傳 JSON：
+讀者補充提問：${question || '請針對選取句段做深度考據'}
+
+【第一步：真實／虛構識別】先判斷《${bookObj.meta.title}》本頁篇目屬真實紀實或文學虛構，以及「${quote}」中是否包含作者杜撰之虛構名詞／地名／人物；若屬虛構，應朝「可能影射什麼真實原型、命名隱喻與文學結構作用」解析，絕不將杜撰地名誤當真實地理！
+要求：語調冷靜節制可查證，嚴禁空泛文學讚嘆與錯誤科學類比。回傳 JSON：
 {"enHead":"INQUIRY · ","zhHead":"4-9字精煉標題","body":"${isDeep ? '210~300' : '150~210'}字扎實繁體中文解答"}`;
               let textRes;
               let qaSources = [];
@@ -13339,13 +13638,13 @@ ${plainProse}
               const visPrompt = `檢視這則問答編註定稿文本：
 標題：${textRes.zhHead || ''}
 內文：${textRes.body || ''}
-只要涉及真實數字數據、時間軸、地理位置或物體結構，請產生對應 SVG 圖表或比較條（嚴禁假數據），否則回傳 {"hasVisual":false}。JSON：
-{"hasVisual":true|false,"type":"hud|swiss","code":"Q&A","svg":"<svg class='hud-diagram' viewBox='0 0 160 66' fill='none'>...</svg>","metrics":[{"val":"...","lbl":"..."}],"rows":[{"label":"...","val":"...","pct":80,"color":"red"}]}`;
+只要涉及真實數字數據、時間軸、地理位置或物體結構，請產生圖表（若為地圖請勿手繪 SVG，改給真實十進位 lat/lon 的 "geo" 物件，虛構地圖設 isFictionalMap:true），否則回傳 {"hasVisual":false}。JSON：
+{"hasVisual":true|false,"type":"hud|swiss","code":"MAP/Q&A","geo":{"isFictionalMap":false,"points":[{"label":"地名","lat":39.9,"lon":116.4}],"edges":[[0,1]]},"svg":"<svg class='hud-diagram' viewBox='0 0 160 66' fill='none'>...</svg>","metrics":[{"val":"...","lbl":"..."}],"rows":[{"label":"...","val":"...","pct":80,"color":"red"}]}`;
               const visRes = await callGeminiResilient(visPrompt, [], 0.15, { deepMode: isDeep });
 
               const noteKey = `p${contentIdx}_qa_${Date.now().toString(36).slice(-4)}`;
               const cardPayload = visRes && visRes.hasVisual
-                ? { key: noteKey, category: 'allusion', type: visRes.type === 'swiss' ? 'swiss' : 'hud', title: textRes.zhHead || '提問編註', code: visRes.code || 'Q&A', svg: visRes.svg || '', metrics: visRes.metrics || [], rows: visRes.rows || [], note: textRes.body }
+                ? { key: noteKey, category: 'allusion', type: visRes.type === 'swiss' ? 'swiss' : 'hud', title: textRes.zhHead || '提問編註', code: visRes.code || 'Q&A', geo: visRes.geo || null, svg: visRes.svg || '', metrics: visRes.metrics || [], rows: visRes.rows || [], note: textRes.body }
                 : { key: noteKey, category: 'allusion', type: 'classical', enHead: textRes.enHead || 'INQUIRY · ', zhHead: textRes.zhHead || '提問編註', body: textRes.body };
               const builtNote = buildStyledNoteObject(cardPayload);
               builtNote.key = noteKey;
@@ -13422,17 +13721,17 @@ ${plainProse}
             let answerText = '';
             if (isDeep) {
               const gRes = await callGeminiGrounded(
-                `針對《${bookObj.meta.title}》（${bookObj.meta.author}）本頁內容與提問「${question || '請針對本頁做深入跨學科補充與時代考據'}」，使用搜尋查證相關史實、年份或科學定律：`,
-                (facts) => `書籍：《${bookObj.meta.title}》（作者：${bookObj.meta.author}，年份：${bookObj.meta.year || ''}）。\n本頁原文："""${plainProse}"""\n讀者問題：${question || '請針對本頁做深入跨學科補充與時代考據。'}\n實查資料：${facts || ''}\n要求：冷靜嚴謹、無過度戲劇化揣測與錯誤科學引用，明確引出查證事實。回傳 JSON：{"answer":"200~320字繁體中文深度解答"}`,
+                `針對《${bookObj.meta.title}》（${bookObj.meta.author}，全書性質：${bookObj.meta.realityMode || 'auto'}）本頁內容與提問「${question || '請針對本頁做深入跨學科補充與時代考據'}」，先區分本書與本篇是否屬虛構創作（杜撰設定需解析其原型影射與作用，不可誤認作真實地理），再查證相關史實、年份或科學定律：`,
+                (facts) => `書籍：《${bookObj.meta.title}》（作者：${bookObj.meta.author}，年份：${bookObj.meta.year || ''}，性質：${bookObj.meta.realityMode || 'auto'}）。\n本頁原文："""${plainProse}"""\n讀者問題：${question || '請針對本頁做深入考據。'}\n實查資料：${facts || ''}\n要求：先確認本篇屬真實或虛構（杜撰設定請辨析原型影射或文本作用），語調冷靜嚴謹無臆測。回傳 JSON：{"answer":"200~320字繁體中文深度解答"}`,
                 0.2,
                 { deepMode: true }
               );
               answerText = gRes.data?.answer || '';
             } else {
-              const res = await callGeminiResilient(`書籍：《${bookObj.meta.title}》（作者：${bookObj.meta.author}，年份：${bookObj.meta.year || ''}）。
+              const res = await callGeminiResilient(`書籍：《${bookObj.meta.title}》（作者：${bookObj.meta.author}，年份：${bookObj.meta.year || ''}，全書性質：${bookObj.meta.realityMode || 'auto'}）。
 本頁原文："""${plainProse}"""
-（針對本頁整體提問）讀者問題：${question || '請針對本頁做深入跨學科補充與時代考據。'}
-要求：冷靜嚴謹冷幽默與真實考據，禁止空洞形容詞、過度戲劇化腦補與杜撰數據。回傳 JSON：{"answer":"160~260字繁體中文深度解答"}`, [], 0.25, { deepMode: false });
+（針對本頁整體提問）讀者問題：${question || '請針對本頁做深入考據。'}
+請先判斷本書與當前段落屬真實紀實或文學虛構（若涉及杜撰地名／人物請說明原型隱喻或結構作用），語調冷靜嚴謹，禁止空洞修辭與杜撰數據。回傳 JSON：{"answer":"160~260字繁體中文深度解答"}`, [], 0.25, { deepMode: false });
               answerText = res.answer || '';
             }
             const qaItem = {
@@ -13475,27 +13774,61 @@ ${plainProse}
         openAskAiModal(info.bookId, info.contentIdx, '');
       });
 
-      // Jelly Horizontal Swipe Dock / Undock Gesture
+      // Jelly Horizontal Swipe Dock / Undock Gesture (Works Anywhere on Bar for Phone / Tablet / Desktop)
       let jellySwipe = null;
+      let suppressJellyClick = false;
       jellyBar.addEventListener('pointerdown', e => {
         if (jellyBar.classList.contains('is-docked-left') || jellyBar.classList.contains('is-docked-right')) {
+          e.preventDefault();
+          e.stopPropagation();
           jellyBar.classList.remove('is-docked-left', 'is-docked-right');
+          suppressJellyClick = true;
+          setTimeout(() => { suppressJellyClick = false; }, 220);
           return;
         }
-        if (e.target.closest('button, input')) return;
-        jellySwipe = { x: e.clientX, y: e.clientY };
-      });
+        jellySwipe = { x: e.clientX, y: e.clientY, dragging: false, pointerId: e.pointerId };
+      }, true);
+
       jellyBar.addEventListener('pointermove', e => {
         if (!jellySwipe) return;
         const dx = e.clientX - jellySwipe.x;
         const dy = e.clientY - jellySwipe.y;
-        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (!jellySwipe.dragging && Math.abs(dx) > 16 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+          jellySwipe.dragging = true;
+          suppressJellyClick = true;
+          if (document.activeElement === jellyInput) jellyInput.blur();
+          jellyBar.classList.add('is-dragging-jelly');
+          try { jellyBar.setPointerCapture(jellySwipe.pointerId); } catch (_) {}
+        }
+        if (jellySwipe.dragging) {
+          e.preventDefault();
+          jellyBar.style.transform = `translateX(calc(-50% + ${Math.round(dx * 0.72)}px))`;
+        }
+      }, true);
+
+      const finishJellySwipe = e => {
+        if (!jellySwipe) return;
+        const dx = e.clientX - jellySwipe.x;
+        const wasDragging = jellySwipe.dragging;
+        jellySwipe = null;
+        jellyBar.classList.remove('is-dragging-jelly');
+        jellyBar.style.transform = '';
+        if (wasDragging && Math.abs(dx) > 36) {
           jellyBar.classList.toggle('is-docked-left', dx < 0);
           jellyBar.classList.toggle('is-docked-right', dx > 0);
-          jellySwipe = null;
         }
-      });
-      jellyBar.addEventListener('pointerup', () => { jellySwipe = null; });
+        if (wasDragging) {
+          setTimeout(() => { suppressJellyClick = false; }, 180);
+        }
+      };
+      jellyBar.addEventListener('pointerup', finishJellySwipe, true);
+      jellyBar.addEventListener('pointercancel', finishJellySwipe, true);
+      jellyBar.addEventListener('click', e => {
+        if (suppressJellyClick) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
 
       // ----- Selection Floating 4-Icon Action Bar -----
       const selBar = document.getElementById('selection-float-bar');
@@ -15287,17 +15620,29 @@ ${plainProse}
         showToast(bookObj.meta.pdfFirstPageSolo ? 'PDF 首頁單獨呈現在右側' : 'PDF 改為雙頁並排');
       });
 
-      async function extractPdfCoverThumb(pdfDoc) {
+      async function extractPdfCoverThumb(pdfDoc, bookIdHint = '') {
         try {
           const p1 = await pdfDoc.getPage(1);
           const vp1 = p1.getViewport({ scale: 1 });
-          const targetScale = Math.min(1.4, 420 / Math.max(1, vp1.width));
+          const targetScale = Math.min(1.5, 480 / Math.max(1, vp1.width));
           const vp = p1.getViewport({ scale: targetScale });
           const c = document.createElement('canvas');
           c.width = Math.round(vp.width);
           c.height = Math.round(vp.height);
           await p1.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-          return c.toDataURL('image/jpeg', 0.78);
+          const dataUrl = c.toDataURL('image/jpeg', 0.8);
+          if (FolioVault.getGasUrl()) {
+            try {
+              const up = await FolioCloud.post('uploadImage', {
+                kind: 'cover',
+                fileName: `pdf_cover_${bookIdHint || Date.now()}.jpg`,
+                base64Data: dataUrl.split(',')[1],
+                mimeType: 'image/jpeg'
+              });
+              if (up && up.url) return up.url;
+            } catch (_) {}
+          }
+          return dataUrl;
         } catch (_) {
           return '';
         }
@@ -15333,8 +15678,8 @@ ${plainProse}
           if (matchedBookId) {
             FolioPdfSession.docs.set(matchedBookId, pdfDoc);
             const existingBk = FolioLibraryState.loadLocalBook(matchedBookId);
-            if (wantNativeCover && existingBk && !existingBk.meta.coverUrl) {
-              const thumb = await extractPdfCoverThumb(pdfDoc);
+            if (wantNativeCover && existingBk && (!existingBk.meta.coverUrl || existingBk.meta.coverUrl.startsWith('data:'))) {
+              const thumb = await extractPdfCoverThumb(pdfDoc, matchedBookId);
               if (thumb) {
                 existingBk.meta.coverUrl = thumb;
                 FolioLibraryState.saveLocalBook(existingBk);
@@ -15342,6 +15687,9 @@ ${plainProse}
                 if (idxRow) idxRow.coverUrl = thumb;
                 FolioLibraryState.saveLocalCache();
                 if (typeof renderBookshelfGridFn === 'function') renderBookshelfGridFn(FolioLibraryState.index);
+                if (FolioVault.getGasUrl() && !thumb.startsWith('data:')) {
+                  FolioCloud.post('updateBookMeta', { bookId: matchedBookId, meta: { coverUrl: thumb } }).catch(() => {});
+                }
               }
             }
             closeStudioModal('new-book-modal');
@@ -15356,7 +15704,7 @@ ${plainProse}
           const title = (pdfMeta?.info?.Title || file.name.replace(/\.pdf$/i, '')).trim();
           const author = (pdfMeta?.info?.Author || 'PDF 文件').trim();
           const bookId = 'pdf_' + fpPrefix + '_' + Date.now().toString(36);
-          const coverUrl = wantNativeCover ? await extractPdfCoverThumb(pdfDoc) : '';
+          const coverUrl = wantNativeCover ? await extractPdfCoverThumb(pdfDoc, bookId) : '';
           const pages = [];
           for (let i = 0; i < numPages; i++) {
             pages.push({
@@ -16132,21 +16480,21 @@ ${isChineseRuntime ? '（中文語境僅當確實出現極罕見古漢語倒裝�
               );
             }
 
-            setProgress('Stage 3a/4：全面掃描生僻詞、專有名詞與歷史掌故...', 58);
-            const s3a = await callGeminiResilient(`書籍：《${meta.title}》（${meta.author}，時代與背景：${meta.bookIntro || '依原文推斷'}）。
+            setProgress('Stage 3a/4：識別真實／虛構屬性並掃描考據標的...', 58);
+            const s3a = await callGeminiResilient(`書籍：《${meta.title}》（作者：${meta.author}，全書性質：${meta.realityMode || '自動判斷'}，時代與背景：${meta.bookIntro || '依原文推斷'}）。
 前頁末段脈絡：${prevTailTxt || '無'}
 本頁原文：
 """${plainProse.slice(0, 2800)}"""
 讀者自選青筆句段：${JSON.stringify(customHl.sentences)}
 
-請擔任謹嚴的歷史、民俗與跨學科檔案編輯，規劃本頁編註提案（共 3~6 則，視本頁實質考據點密度而定，**寧實勿簡、每則主題完全獨立**）：
-【嚴格規則】：
-1. **優先涵蓋全頁考據點**：凡本頁出現對現代讀者而言生僻的舊詞、地名／會館機構名（如胡同、會館、舊學堂）、民俗禮儀、服飾器物、飲食貨幣、方言掌故或歷史事件，皆應主動提出考據；讀者自選青筆句段亦須全數納入。
-2. **嚴禁任何空洞文學分析**：${isChineseRuntime ? '絕對禁止寫「展現人物心境」「白描對比」「作者筆法細膩」等文學鑑賞或修辭心得！除非能直接引據具名學者／評論家或作者本人的真實書信序跋自述（category 標為 association），否則一律寫「真實地理、歷史制度、民俗規矩、名物構造或科學史實」。' : '聚焦可查證之歷史、科學、文化脈絡。'}
-3. **嚴禁離題聯想無關的現代工程標準或政府技術規範**！
+【第一步：判斷全書與本頁篇目「真實 vs 虛構」】
+先判斷當前頁篇目屬真實紀實（factual_nonfiction）、文學虛構（literary_fiction）還是虛實交錯（mixed_allegory），並為每個提案標記 isInventedOrFictional: true/false（該專有名詞／地名／人物是否為作者杜撰）。
+- 若屬作者杜撰虛構（isInventedOrFictional: true）：嚴禁誤當作真實歷史地理硬查假座標，改朝「現實原型影射（有明確學界共識才寫）、命名隱喻、或在本書結構與世界觀中的功能」進行解析。
+- 若屬真實存在之舊詞、古地名／會館機構、民俗制度、器物或歷史科學事實：進行扎實史實名物考據（共 3~6 則，納入全部青筆劃記，嚴禁空洞修辭鑑賞與無關現代技術規範）。
 
-回傳 JSON：{"proposals":[{"key":"n1","anchorPhrase":"本頁原文中確實存在的2-5字專有名詞、生僻詞或掌故片段","category":"allusion|author_era|association|nuance","topic":"具體、具體年號／地名／名物導向且互不重複的考據主題"}]}`, [], 0.24, { deepMode: true });
+回傳 JSON：{"bookNature":"nonfiction|fiction|hybrid","passageNature":"factual_nonfiction|literary_fiction|mixed_allegory","proposals":[{"key":"n1","anchorPhrase":"本頁原文中確實存在的2-5字片段","isInventedOrFictional":false,"category":"allusion|author_era|association|nuance","topic":"具體考據主題"}]}`, [], 0.24, { deepMode: true });
 
+            const passageNature = s3a.passageNature || 'mixed_allegory';
             const proposals = Array.isArray(s3a.proposals) ? s3a.proposals : [];
             const compiledNotes = [];
             if (gramTargets.length) {
@@ -16161,25 +16509,27 @@ ${isChineseRuntime ? '（中文語境僅當確實出現極罕見古漢語倒裝�
 
             for (let i = 0; i < proposals.length; i++) {
               const pr = proposals[i];
+              const isFictEntity = Boolean(pr.isInventedOrFictional);
               setProgress(`Stage 3b/4 (${i + 1}/${proposals.length})：實查並審稿「${pr.topic}」...`, 62 + Math.round(((i + 1) / Math.max(1, proposals.length)) * 28));
               const gRes = await callGeminiGrounded(
-                `針對書籍《${meta.title}》（${meta.author}）原句「${pr.anchorPhrase || ''}」與主題「${pr.topic}」，請以維基百科、歷史方志或權威史料查證其具體年代、地理位置、制度沿革、名物材質或真實掌故（若搜尋結果為無關之現代軟體／工程／檔案技術規範請完全捨棄）：`,
-                (facts) => `撰寫扎實豐富、充滿真實歷史地理與文化細節的編註正文（220~300 字繁體中文）。
+                isFictEntity
+                  ? `針對文學作品《${meta.title}》（${meta.author}）中的虛構設定「${pr.anchorPhrase || ''}」（${pr.topic}），檢索評論界或作者對其「現實原型影射、命名隱喻與結構作用」之研究資料（勿誤當作真實世界存在地點，排除無關現代技術規範）：`
+                  : `針對書籍《${meta.title}》（${meta.author}）原句「${pr.anchorPhrase || ''}」與主題「${pr.topic}」，請以維基百科、歷史方志或權威史料查證其具體年代、地理位置、制度沿革、名物材質或真實掌故（若搜尋結果為無關之現代軟體／工程／檔案技術規範請完全捨棄）：`,
+                (facts) => `撰寫扎實豐富、冷靜節制的編註正文（220~300 字繁體中文，當前篇目性質：${passageNature}）。
 【硬性規定】：
-- 必須具體寫出年代、方位、形制、運作規矩或史料根據；
+- ${isFictEntity ? '此名詞屬虛構創作設定，須辨析其原型影射（若有）、命名語義隱喻與文本結構功能，嚴禁錯寫為現實存在地點！' : '必須具體寫出真實年代、方位、形制、運作規矩或史料根據！'}
 - **絕對禁止空泛的文學賞析、心理揣測或「展現了……意境」等套話**；
-- 若實查資料出現與本書時代無關之現代技術規範噪音，完全捨棄不用；
-- 緊扣《${meta.title}》，不可與本頁其他編註重複。
-實查資料：\n${facts || ''}\nJSON：{"enHead":"NOTE · ","zhHead":"4-9字精煉標題","body":"220-300字繁體中文深度考據正文"}`,
+- 若實查資料出現無關現代技術規範噪音，完全捨棄不用；緊扣《${meta.title}》。
+實查資料：\n${facts || ''}\nJSON：{"enHead":"NOTE · ","zhHead":"4-9字精煉標題","body":"220-300字繁體中文深度編註正文"}`,
                 0.2,
                 { deepMode: true }
               );
-              const audited = await callGeminiResilient(`複核以下編註草稿：\n1. 若含有空洞文學賞析套話（如「生動刻畫」「情感真摯」「烘托氛圍」）或無關現代技術規範噪音，必須刪除改為具體史實或去蕪存菁；\n2. 核對年份、地名與物證是否準確無誤。\n標題：${gRes.data.zhHead || pr.topic}\n草稿：${gRes.data.body || ''}\n實查資料：${(gRes.rawSearchText || '').slice(0, 1800)}\n回傳 JSON：{"enHead":"${escapeHtml(gRes.data.enHead || 'NOTE · ')}","zhHead":"定稿標題","body":"複核定稿正文"}`, [], 0.15, { deepMode: true });
+              const audited = await callGeminiResilient(`複核以下編註草稿：\n1. 若錯將虛構設定當成現實史實或地理（當前屬${isFictEntity ? '虛構設定' : '現實考據'}），立即修正；\n2. 刪除空洞文學賞析套話與無關現代技術規範噪音。\n標題：${gRes.data.zhHead || pr.topic}\n草稿：${gRes.data.body || ''}\n實查資料：${(gRes.rawSearchText || '').slice(0, 1800)}\n回傳 JSON：{"enHead":"${escapeHtml(gRes.data.enHead || 'NOTE · ')}","zhHead":"定稿標題","body":"複核定稿正文"}`, [], 0.15, { deepMode: true });
               const finalNoteText = audited?.body ? audited : gRes.data;
 
-              const vis = await callGeminiResilient(`檢視定稿決定是否需要圖表（僅用真實數字/時間軸/地理路徑，否則 {"hasVisual":false}）：${finalNoteText.zhHead}\n${finalNoteText.body}\nJSON：{"hasVisual":true|false,"type":"hud|swiss","code":"FIG","svg":"<svg class='hud-diagram' viewBox='0 0 160 66' fill='none'>...</svg>","metrics":[{"val":"...","lbl":"..."}],"rows":[{"label":"...","val":"...","pct":80,"color":"red"}]}`, [], 0.15, { deepMode: true });
+              const vis = await callGeminiResilient(`檢視定稿決定是否需要圖表（僅用真實數字/時間軸/地理座標，否則 {"hasVisual":false}）：${finalNoteText.zhHead}\n${finalNoteText.body}\n【地圖規則】若涉及地圖，請勿手繪 SVG，改提供精確真實十進位 lat/lon 的 "geo" 物件（虛構地點關聯圖設 isFictionalMap:true）。JSON：{"hasVisual":true|false,"type":"hud|swiss","code":"MAP/FIG/TIME","geo":{"isFictionalMap":${isFictEntity},"points":[{"label":"地名","lat":39.904,"lon":116.407}],"edges":[[0,1]]},"svg":"<svg class='hud-diagram' viewBox='0 0 160 66' fill='none'>...</svg>","metrics":[{"val":"...","lbl":"..."}],"rows":[{"label":"...","val":"...","pct":80,"color":"red"}]}`, [], 0.15, { deepMode: true });
               const nk = `p${contentIdx}_note_${i}`;
-              const built = buildStyledNoteObject(vis?.hasVisual ? { key: nk, category: pr.category, type: vis.type === 'swiss' ? 'swiss' : 'hud', title: finalNoteText.zhHead, code: vis.code || 'FIG', svg: vis.svg || '', metrics: vis.metrics || [], rows: vis.rows || [], note: finalNoteText.body } : { key: nk, category: pr.category, type: 'classical', enHead: finalNoteText.enHead || 'NOTE · ', zhHead: finalNoteText.zhHead, body: finalNoteText.body });
+              const built = buildStyledNoteObject(vis?.hasVisual ? { key: nk, category: pr.category, type: vis.type === 'swiss' ? 'swiss' : 'hud', title: finalNoteText.zhHead, code: vis.code || 'FIG', geo: vis.geo || null, svg: vis.svg || '', metrics: vis.metrics || [], rows: vis.rows || [], note: finalNoteText.body } : { key: nk, category: pr.category, type: 'classical', enHead: finalNoteText.enHead || 'NOTE · ', zhHead: finalNoteText.zhHead, body: finalNoteText.body });
               built.key = nk;
               built.quote = pr.anchorPhrase;
               built.sources = gRes.sources || [];
