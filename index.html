@@ -2178,17 +2178,51 @@
       z-index: 40;
       display: flex;
       align-items: center;
-      justify-content: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 10px;
       padding: 56px 24px 14px;
       background: linear-gradient(180deg, var(--shelf-bar-bg) 72%, transparent 100%);
       pointer-events: none;
+    }
+    .bookshelf-search-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      background: rgba(128, 128, 128, 0.16);
+      border: 1px solid var(--shelf-border);
+      border-radius: 99px;
+      pointer-events: auto;
+      max-width: min(56vw, 240px);
+    }
+    .bookshelf-search-wrap svg {
+      width: 12px;
+      height: 12px;
+      stroke: var(--shelf-ink-muted);
+      fill: none;
+      stroke-width: 1.7;
+      flex-shrink: 0;
+    }
+    .bookshelf-search-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--shelf-ink);
+      font-family: var(--font-zh);
+      font-size: 11px;
+      width: 145px;
+      min-width: 80px;
+    }
+    .bookshelf-search-input::placeholder {
+      color: var(--shelf-ink-muted);
     }
     .bookshelf-topbar-right {
       display: flex;
       align-items: center;
       gap: 10px;
       pointer-events: auto;
+      margin-left: auto;
     }
     .shelf-theme-group {
       display: inline-flex;
@@ -2487,6 +2521,66 @@
     .bookshelf-item.has-book:active .shelf-book-card {
       transform: translateX(-40%) translateY(-70%) rotateZ(25deg);
       box-shadow: 9px -9px 18px rgba(0, 0, 0, 0.44);
+    }
+    .shelf-book-heart-btn {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      z-index: 8;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      background: rgba(20, 22, 26, 0.48);
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 11px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.72;
+      transition: transform 0.18s var(--ease-bounce), opacity 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+    }
+    .shelf-book-card:hover .shelf-book-heart-btn,
+    .shelf-book-heart-btn.is-favorited {
+      opacity: 1;
+    }
+    .shelf-book-heart-btn.is-favorited {
+      background: #D62828;
+      border-color: #fff;
+      color: #fff;
+    }
+    .shelf-book-heart-btn:hover {
+      transform: scale(1.16);
+    }
+    .bookshelf-item.is-drop-candidate::before {
+      outline: 1.5px dashed rgba(255, 255, 255, 0.42);
+      outline-offset: -8px;
+    }
+    .bookshelf-item.is-drop-hover::before {
+      filter: brightness(1.22);
+      transform: scale(1.04);
+      transition: transform 0.15s ease;
+    }
+    .shelf-drag-ghost {
+      position: fixed;
+      z-index: 260;
+      width: 84px;
+      aspect-ratio: 3 / 4;
+      pointer-events: none;
+      border-radius: 3px;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.48);
+      transform: translate(-50%, -50%) rotate(8deg) scale(1.05);
+      opacity: 0.94;
+      overflow: hidden;
+    }
+    .cover-showcase-overlay.is-customizing .cover-front-face {
+      cursor: grab;
+    }
+    .cover-showcase-overlay.is-customizing .cover-front-face:active {
+      cursor: grabbing;
     }
 
     @media (min-width: 450px) {
@@ -5033,6 +5127,10 @@
   <!-- Isometric Diamond Bookshelf Overlay -->
   <section id="bookshelf-overlay" class="bookshelf-overlay" data-shelf-theme="sample" aria-label="典藏菱格書架">
     <header class="bookshelf-topbar">
+      <div class="bookshelf-search-wrap">
+        <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><line x1="10.5" y1="10.5" x2="14" y2="14"/></svg>
+        <input id="shelf-search-input" class="bookshelf-search-input" type="search" placeholder="搜尋書名、作者..." aria-label="搜尋書櫃書籍" />
+      </div>
       <div class="bookshelf-topbar-right">
         <div class="shelf-theme-group" role="group" aria-label="切換書架配色">
           <button class="shelf-swatch is-active" type="button" data-shelf-set="sample" aria-label="範例原色" data-tip="書架配色：範例原色"></button>
@@ -5453,13 +5551,21 @@
 
       <div class="studio-section">
         <div class="studio-section-lbl">
-          <span>幾何生成圖形與封面底色</span>
+          <span>幾何生成版型、構圖縮放與配色</span>
           <span id="cc-cover-color-lbl" style="font-size:10px;color:var(--ink-heading);"></span>
         </div>
         <div class="studio-row-inline" style="margin-bottom:8px;">
-          <button id="cc-regen-art-btn" class="studio-btn is-accent" type="button">重新生成書封幾何圖形</button>
-          <span style="font-size:10px;color:var(--ink-faint);">按「套用裝幀設定」後該書圖形將固定保存</span>
+          <button id="cc-art-style-btn" class="studio-btn" type="button">版型：拱門幾何版</button>
+          <button id="cc-regen-art-btn" class="studio-btn is-accent" type="button">重新生成圖形</button>
+          <button id="cc-random-palette-btn" class="studio-btn" type="button">隨機抽取配色</button>
         </div>
+        <div class="studio-row-inline" style="margin-bottom:8px;font-size:10.5px;">
+          <span style="color:var(--ink-faint);">縮放</span>
+          <input id="cc-zoom-slider" type="range" min="1" max="3.2" step="0.05" value="1" style="flex:1;min-width:90px;" />
+          <span id="cc-zoom-lbl" style="font-family:var(--font-body);font-size:10px;min-width:34px;">1.0×</span>
+          <button id="cc-reset-crop-btn" class="studio-btn" type="button" style="padding:3px 8px;font-size:10px;">重置構圖</button>
+        </div>
+        <div style="font-size:10px;color:var(--ink-faint);margin-bottom:6px;">提示：可直接於左側 3D 書封預覽上拖曳圖案位置或滾輪縮放！</div>
         <div id="cc-werner-cover-grid" class="werner-palette-wrap"></div>
       </div>
 
@@ -9084,7 +9190,7 @@
         };
       }
 
-      function renderGenerativeCoverCanvas(canvasEl, seedNum, accentColor = '') {
+      function renderGenerativeCoverCanvas(canvasEl, seedNum, accentColor = '', customPalette = null) {
         if (!canvasEl) return;
         const X_NUM = 9;
         const Y_NUM = 12;
@@ -9096,8 +9202,12 @@
         const ctx = canvasEl.getContext('2d');
         const rng = createSeededRng(seedNum);
 
-        const basePalette = ['#122d78', '#f0f0c9', '#e9e564', '#f2bb05', '#c17553', '#ccbc8b', '#7841a2', '#435ec1', '#08292e'];
-        const cols = accentColor ? [accentColor, ...basePalette.filter(c => c.toLowerCase() !== accentColor.toLowerCase())] : basePalette;
+        const basePalette = (Array.isArray(customPalette) && customPalette.length >= 4)
+          ? customPalette
+          : ['#122d78', '#f0f0c9', '#e9e564', '#f2bb05', '#c17553', '#ccbc8b', '#7841a2', '#435ec1', '#08292e'];
+        const cols = (accentColor && !(Array.isArray(customPalette) && customPalette.length >= 4))
+          ? [accentColor, ...basePalette.filter(c => c.toLowerCase() !== accentColor.toLowerCase())]
+          : basePalette;
 
         const shuffled = (arr) => {
           const copy = arr.slice();
@@ -9247,6 +9357,192 @@
         } catch (_) {}
       }
 
+      const BAUHAUS_PRESET_PALETTES = [
+        ['#F9F9F1', '#191A18', '#E15521', '#3391CF', '#E4901C'],
+        ['#F9F9F1', '#191A18', '#E15521', '#3391CF', '#E4901C', '#F5B2B1', '#009472'],
+        ['#f2efe6', '#232222', '#c83e2d', '#3e5fb2', '#dfb935'],
+        ['#ebe8d7', '#1d234a', '#b02b40', '#5ba086', '#de8830'],
+        ['#F9F9F1', '#2d352e', '#d13d2e', '#567ec3', '#e0bc44'],
+        ['#ece5dc', '#2e343c', '#cf6332', '#66aeb4', '#8fa14c']
+      ];
+
+      function pickRandomCoverPalette() {
+        if (Math.random() < 0.45) {
+          return BAUHAUS_PRESET_PALETTES[Math.floor(Math.random() * BAUHAUS_PRESET_PALETTES.length)].slice();
+        }
+        const lights = WERNER_RAW.filter(c => !isHexColorDark(c.hex));
+        const darks = WERNER_RAW.filter(c => isHexColorDark(c.hex));
+        const pick = arr => arr[Math.floor(Math.random() * arr.length)].hex;
+        return [pick(lights), pick(darks), pick(WERNER_RAW), pick(WERNER_RAW), pick(WERNER_RAW)];
+      }
+
+      function renderBauhausCoverCanvas(canvasEl, seedNum, customPalette = null, bookMeta = {}) {
+        if (!canvasEl) return;
+        const W = 568;
+        const H = 800;
+        canvasEl.width = W;
+        canvasEl.height = H;
+        const ctx = canvasEl.getContext('2d');
+        const rng = createSeededRng(seedNum);
+        const pal = (Array.isArray(customPalette) && customPalette.length >= 4)
+          ? customPalette
+          : ['#F9F9F1', '#191A18', '#E15521', '#3391CF', '#E4901C'];
+
+        const countW = 5;
+        const countH = 6;
+        const marginW = W * 0.1;
+        const marginH = H * 0.095;
+        const w = (W - marginW * 2) / countW;
+        const offset = w / 2;
+
+        ctx.fillStyle = pal[0];
+        ctx.fillRect(0, 0, W, H);
+
+        const drawTile = (cx, cy, r) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          const sw = r * 0.06;
+          const bgIdx = Math.floor(rng() * 2);
+          ctx.fillStyle = pal[bgIdx];
+          ctx.strokeStyle = pal[bgIdx];
+          ctx.lineWidth = Math.max(0.5, r * 0.002);
+          ctx.fillRect(-r / 2, -r / 2, r, r);
+
+          const ran = rng();
+          const randColor = () => pal[Math.floor(rng() * pal.length)];
+          const rot90 = () => ctx.rotate((Math.floor(rng() * 4) + 1) * (Math.PI / 2));
+
+          if (ran < 0.65) {
+            const col = randColor();
+            ctx.fillStyle = col;
+            rot90();
+            const ax = -r / 1.98;
+            const ay = -r / 1.98;
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.arc(ax, ay, r, 0, Math.PI / 2);
+            ctx.closePath();
+            ctx.fill();
+          } else if (ran < 0.72) {
+            const p = r / 10;
+            if (rng() < 0.5) ctx.rotate(Math.PI / 2);
+            ctx.strokeStyle = pal[1] || '#191A18';
+            ctx.lineWidth = sw;
+            ctx.lineCap = 'butt';
+            for (let i = 0; i < 10; i++) {
+              const lx = -r / 2 + p * i + sw;
+              ctx.beginPath();
+              ctx.moveTo(lx, -r / 2);
+              ctx.lineTo(lx, r / 2);
+              ctx.stroke();
+            }
+          } else if (ran < 0.79) {
+            const p = r / 10;
+            const off = -r / 2 + p / 2;
+            ctx.beginPath();
+            ctx.rect(-r / 2, -r / 2, r, r);
+            ctx.clip();
+            ctx.fillStyle = randColor();
+            for (let i = 0; i < 10; i++) {
+              for (let j = 0; j < 10; j++) {
+                const dx = ((i + j) % 2 === 0 ? p : 0) + off + i * p;
+                const dy = off + j * p;
+                ctx.beginPath();
+                ctx.arc(dx, dy, p * 0.35, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          } else if (ran < 0.88) {
+            rot90();
+            ctx.strokeStyle = pal[1] || '#191A18';
+            ctx.lineWidth = sw;
+            ctx.lineCap = 'butt';
+            const p = r / 5;
+            for (let i = 0; i < 10; i++) {
+              const rad = (sw * 1.5 + i * p) * 0.5;
+              ctx.beginPath();
+              ctx.arc(-r / 2, -r / 2, rad, 0, Math.PI / 2);
+              ctx.stroke();
+            }
+          } else {
+            ctx.fillStyle = randColor();
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        };
+
+        for (let j = 0; j < countH; j++) {
+          for (let i = 0; i < countW; i++) {
+            drawTile(offset + marginW + i * w, offset + marginH + j * w, w * 1.002);
+          }
+        }
+
+        // Bauhaus bottom rule & clean typographic anchor
+        const baseY = H - marginH * 0.9;
+        ctx.strokeStyle = pal[1] || '#191A18';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(marginW, baseY);
+        ctx.lineTo(W - marginW, baseY);
+        ctx.stroke();
+
+        ctx.fillStyle = pal[1] || '#191A18';
+        ctx.font = `700 ${Math.round(w * 0.24)}px "p22-flw-exhibition", "GenSenRounded", sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText((bookMeta.title || 'FOLIO').slice(0, 18).toUpperCase(), marginW, baseY - 6);
+        ctx.font = `400 ${Math.round(w * 0.16)}px "Roboto Mono", monospace`;
+        ctx.textAlign = 'right';
+        ctx.fillText(String(bookMeta.year || 'NELL'), W - marginW, baseY - 6);
+
+        // Subtle grain
+        try {
+          const img = ctx.getImageData(0, 0, W, H);
+          const d = img.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const g = Math.round((rng() - 0.5) * 9);
+            d[i] = Math.max(0, Math.min(255, d[i] + g));
+            d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + g));
+            d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + g));
+          }
+          ctx.putImageData(img, 0, 0);
+        } catch (_) {}
+      }
+
+      function renderBookCoverArt(canvasEl, bookMeta = {}) {
+        if (!canvasEl) return;
+        const style = bookMeta.coverArtStyle || 'arch';
+        const seedNum = bookMeta.coverSeed || hashStringToSeed(bookMeta.bookId || bookMeta.title);
+        const zoom = Math.max(1, Number(bookMeta.coverZoom || 1));
+        const panX = Number(bookMeta.coverPanX || 0);
+        const panY = Number(bookMeta.coverPanY || 0);
+        const off = document.createElement('canvas');
+
+        if (style === 'bauhaus') {
+          renderBauhausCoverCanvas(off, seedNum, bookMeta.coverPalette || null, bookMeta);
+        } else {
+          renderGenerativeCoverCanvas(off, seedNum, bookMeta.coverColor || '', bookMeta.coverPalette || null);
+        }
+
+        const outW = off.width || 324;
+        const outH = off.height || 432;
+        canvasEl.width = outW;
+        canvasEl.height = outH;
+        const ctx = canvasEl.getContext('2d');
+        ctx.clearRect(0, 0, outW, outH);
+        const drawW = outW * zoom;
+        const drawH = outH * zoom;
+        const minDx = outW - drawW;
+        const minDy = outH - drawH;
+        const dx = Math.max(minDx, Math.min(0, ((outW - drawW) / 2) + panX * outW));
+        const dy = Math.max(minDy, Math.min(0, ((outH - drawH) / 2) + panY * outH));
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(off, dx, dy, drawW, drawH);
+      }
+
       function applyBookToShowcase3D(bookMeta) {
         if (!bookMeta) return;
         const cTitle = coverBook3d.querySelector('.cover-classic-title');
@@ -9268,7 +9564,6 @@
         }
 
         const customColor = bookMeta.coverColor || '';
-        const seedNum = bookMeta.coverSeed || hashStringToSeed(bookMeta.bookId || bookMeta.title);
         if (frontFace) {
           frontFace.style.background = customColor || '';
           let customImg = frontFace.querySelector('.cover-custom-bg-img');
@@ -9285,12 +9580,12 @@
             customImg.onerror = () => {
               customImg.style.display = 'none';
               coverBook3d.classList.remove('has-cover-img');
-              renderGenerativeCoverCanvas(genCanvas, seedNum, customColor);
+              renderBookCoverArt(genCanvas, bookMeta);
             };
           } else {
             coverBook3d.classList.remove('has-cover-img');
             if (customImg) customImg.style.display = 'none';
-            renderGenerativeCoverCanvas(genCanvas, seedNum, customColor);
+            renderBookCoverArt(genCanvas, bookMeta);
           }
         }
 
@@ -9304,18 +9599,51 @@
         covRibbonLbl.textContent = coverRibbonEnabled ? '伸縮帶：開啟' : '伸縮帶：關閉';
       }
 
+      let shelfSearchQuery = '';
+      document.getElementById('shelf-search-input')?.addEventListener('input', e => {
+        shelfSearchQuery = (e.target.value || '').trim().toLowerCase();
+        if (typeof renderBookshelfGridFn === 'function') renderBookshelfGridFn(FolioLibraryState.index);
+      });
+
       function initBookshelf() {
         renderBookshelfGridFn = (books = []) => {
           bookshelfGrid.innerHTML = '';
-          const totalSlots = Math.max(TOTAL_SHELF_SLOTS, books.length + 14);
+          const filteredBooks = shelfSearchQuery
+            ? books.filter(b => `${b.title || ''} ${b.author || ''} ${b.year || ''} ${b.language || ''}`.toLowerCase().includes(shelfSearchQuery))
+            : books.slice();
+
+          const favBooks = filteredBooks
+            .filter(b => Boolean(b.isFavorite))
+            .sort((a, b) => (a.shelfSlot ?? 9999) - (b.shelfSlot ?? 9999));
+          const regBooks = filteredBooks
+            .filter(b => !b.isFavorite)
+            .sort((a, b) => (a.shelfSlot ?? 9999) - (b.shelfSlot ?? 9999));
+
+          const maxPinnedSlot = regBooks.reduce((mx, b) => Math.max(mx, Number.isInteger(b.shelfSlot) ? b.shelfSlot : 0), 0);
+          const totalSlots = Math.max(TOTAL_SHELF_SLOTS, filteredBooks.length + 14, maxPinnedSlot + 6);
           const bookSlotMap = new Map();
-          books.forEach((bk, i) => {
-            bookSlotMap.set(i + 1, bk);
+
+          // Hearted books always occupy earliest front slots
+          let nextFavSlot = 0;
+          favBooks.forEach(bk => {
+            bookSlotMap.set(nextFavSlot++, bk);
           });
+          // Regular books sit at their custom dragged slot (after favorites) or next open slot
+          const takenSlots = new Set(Array.from(bookSlotMap.keys()));
+          regBooks.forEach(bk => {
+            let target = Number.isInteger(bk.shelfSlot) && bk.shelfSlot >= nextFavSlot ? bk.shelfSlot : nextFavSlot;
+            while (takenSlots.has(target)) target++;
+            takenSlots.add(target);
+            bookSlotMap.set(target, bk);
+          });
+
+          let dragGhost = null;
+          let dragState = null;
 
           for (let idx = 0; idx < totalSlots; idx++) {
             const li = document.createElement('li');
             li.className = 'bookshelf-item';
+            li.dataset.slotIdx = String(idx);
             const bk = bookSlotMap.get(idx);
 
             if (bk) {
@@ -9328,15 +9656,16 @@
               const ribBg = bk.ribbonColor || '#A62626';
               const showRib = typeof bk.ribbonEnabled === 'boolean' ? bk.ribbonEnabled : coverRibbonEnabled;
               li.innerHTML = `
-                <div class="shelf-book-card ${hasImg ? 'has-cover-img' : 'has-gen-art'}" style="${safeCoverStyle}" title="開啟《${bk.title}》">
+                <div class="shelf-book-card ${hasImg ? 'has-cover-img' : 'has-gen-art'}" style="${safeCoverStyle}" title="開啟《${escapeHtml(bk.title)}》（可拖曳更換格位）">
                   ${!hasImg ? '<canvas class="shelf-gen-art-canvas" aria-hidden="true"></canvas>' : ''}
                   <div class="cover-watercolor-grain" aria-hidden="true"></div>
+                  <button type="button" class="shelf-book-heart-btn ${bk.isFavorite ? 'is-favorited' : ''}" title="${bk.isFavorite ? '取消釘選置頂' : '按愛心釘選到書櫃最前'}">${bk.isFavorite ? '♥' : '♡'}</button>
                   <div class="shelf-book-mini-ribbon ${showRib ? '' : 'is-hidden'}" style="background:conic-gradient(${ribBg} 75%, rgba(0,0,0,0.38) 25%);background-size:1px 1px;"></div>
                   <div class="shelf-book-inner">
                     <span class="shelf-book-tag">${(bk.language || 'BOOK').toUpperCase()}</span>
                     <div>
-                      <div class="shelf-book-title">${bk.title || '未命名'}</div>
-                      <div class="shelf-book-en">${bk.author || ''}</div>
+                      <div class="shelf-book-title">${escapeHtml(bk.title || '未命名')}</div>
+                      <div class="shelf-book-en">${escapeHtml(bk.author || '')}</div>
                     </div>
                     <span class="shelf-book-folio">${bk.totalPages || 0} PAGES</span>
                   </div>
@@ -9344,13 +9673,47 @@
               `;
               if (!hasImg) {
                 const miniCanvas = li.querySelector('.shelf-gen-art-canvas');
-                const seedNum = bk.coverSeed || hashStringToSeed(bk.bookId || bk.title);
-                renderGenerativeCoverCanvas(miniCanvas, seedNum, bk.coverColor || '');
+                renderBookCoverArt(miniCanvas, bk);
               }
+
+              const heartBtn = li.querySelector('.shelf-book-heart-btn');
+              heartBtn.addEventListener('pointerdown', ev => ev.stopPropagation());
+              heartBtn.addEventListener('click', ev => {
+                ev.stopPropagation();
+                bk.isFavorite = !Boolean(bk.isFavorite);
+                const fullBk = FolioLibraryState.loadLocalBook(bk.bookId);
+                if (fullBk?.meta) {
+                  fullBk.meta.isFavorite = bk.isFavorite;
+                  FolioLibraryState.saveLocalBook(fullBk);
+                }
+                FolioLibraryState.saveLocalCache();
+                renderBookshelfGridFn(FolioLibraryState.index);
+                if (FolioVault.getGasUrl()) {
+                  FolioCloud.post('updateBookMeta', { bookId: bk.bookId, meta: { isFavorite: bk.isFavorite } }).catch(() => {});
+                }
+                showToast(bk.isFavorite ? `已釘選《${bk.title}》於書櫃最前` : `已取消《${bk.title}》置頂釘選`);
+              });
+
+              const cardEl = li.querySelector('.shelf-book-card');
+              let movedDuringPress = false;
+              cardEl.addEventListener('pointerdown', ev => {
+                if (ev.target.closest('.shelf-book-heart-btn') || ev.button === 2) return;
+                movedDuringPress = false;
+                dragState = {
+                  book: bk,
+                  fromSlot: idx,
+                  sx: ev.clientX,
+                  sy: ev.clientY,
+                  active: false,
+                  cardEl
+                };
+              });
+
               li.addEventListener('click', () => {
+                if (movedDuringPress) return;
                 selectedShelfBookId = bk.bookId;
                 applyBookToShowcase3D(bk);
-                openCoverShowcaseFromCard(li.querySelector('.shelf-book-card'));
+                openCoverShowcaseFromCard(cardEl);
               });
             } else {
               li.classList.add('is-empty');
@@ -9359,6 +9722,61 @@
 
             bookshelfGrid.appendChild(li);
           }
+
+          const cleanupShelfDrag = () => {
+            if (dragGhost) { dragGhost.remove(); dragGhost = null; }
+            bookshelfGrid.querySelectorAll('.is-drop-candidate, .is-drop-hover').forEach(el => el.classList.remove('is-drop-candidate', 'is-drop-hover'));
+          };
+
+          bookshelfGrid.onpointermove = ev => {
+            if (!dragState) return;
+            const dist = Math.hypot(ev.clientX - dragState.sx, ev.clientY - dragState.sy);
+            if (!dragState.active && dist > 14) {
+              dragState.active = true;
+              movedDuringPress = true;
+              dragGhost = dragState.cardEl.cloneNode(true);
+              dragGhost.className = 'shelf-drag-ghost';
+              document.body.appendChild(dragGhost);
+              bookshelfGrid.querySelectorAll('.bookshelf-item:not(.is-carved-void)').forEach(el => el.classList.add('is-drop-candidate'));
+            }
+            if (dragState.active && dragGhost) {
+              dragGhost.style.left = `${ev.clientX}px`;
+              dragGhost.style.top = `${ev.clientY}px`;
+              bookshelfGrid.querySelectorAll('.is-drop-hover').forEach(el => el.classList.remove('is-drop-hover'));
+              const hits = document.elementsFromPoint(ev.clientX, ev.clientY);
+              const overLi = hits.find(el => el.classList?.contains('bookshelf-item') && !el.classList.contains('is-carved-void'));
+              if (overLi) overLi.classList.add('is-drop-hover');
+            }
+          };
+
+          bookshelfGrid.onpointerup = ev => {
+            if (!dragState) return;
+            const st = dragState;
+            dragState = null;
+            if (!st.active) { cleanupShelfDrag(); return; }
+            const hits = document.elementsFromPoint(ev.clientX, ev.clientY);
+            const targetLi = hits.find(el => el.classList?.contains('bookshelf-item') && !el.classList.contains('is-carved-void'));
+            cleanupShelfDrag();
+            if (targetLi && targetLi.dataset.slotIdx !== undefined) {
+              const targetSlot = Number(targetLi.dataset.slotIdx);
+              if (targetSlot !== st.fromSlot) {
+                const occupant = bookSlotMap.get(targetSlot);
+                if (occupant && occupant.bookId !== st.book.bookId) {
+                  occupant.shelfSlot = st.fromSlot;
+                  const occFull = FolioLibraryState.loadLocalBook(occupant.bookId);
+                  if (occFull?.meta) { occFull.meta.shelfSlot = st.fromSlot; FolioLibraryState.saveLocalBook(occFull); }
+                  if (FolioVault.getGasUrl()) FolioCloud.post('updateBookMeta', { bookId: occupant.bookId, meta: { shelfSlot: st.fromSlot } }).catch(() => {});
+                }
+                st.book.shelfSlot = targetSlot;
+                const dragFull = FolioLibraryState.loadLocalBook(st.book.bookId);
+                if (dragFull?.meta) { dragFull.meta.shelfSlot = targetSlot; FolioLibraryState.saveLocalBook(dragFull); }
+                if (FolioVault.getGasUrl()) FolioCloud.post('updateBookMeta', { bookId: st.book.bookId, meta: { shelfSlot: targetSlot } }).catch(() => {});
+                FolioLibraryState.saveLocalCache();
+                renderBookshelfGridFn(FolioLibraryState.index);
+              }
+            }
+          };
+          bookshelfGrid.onpointercancel = () => { dragState = null; cleanupShelfDrag(); };
 
           const plaque = document.createElement('div');
           plaque.id = 'nell-shelf-plaque';
@@ -11693,10 +12111,11 @@ ${chunkProse}
 - 若為**真實存在**之歷史地名、器物、民俗或科學現象（isInventedOrFictional: false）：聚焦真實地理、歷史制度、民俗細節、名物構造或科學史實。
 - 若為**作者杜撰虛構**之人物、虛構地名、想像機構（isInventedOrFictional: true）：**嚴禁把它當作真實世界存在的事物去硬查假地理座標！**應考據「它可能影射或取材自哪個真實原型（若有明確學界共識）」、「命名的語義隱喻」，以及「此虛構設定在全書結構中的世界觀作用」。
 
-【第二步：規劃編註提案（3~6 則互不重複主題）】
-1. **不可忽略任何讀者劃記**：每一條「青筆劃記句段」都必須分別對應 1 則編註；此外，**凡本頁出現對現代讀者而言生僻的舊詞、古地名／會館機構名、傳統民俗制度、器物服飾或歷史掌故，皆須主動納入考據**。
-2. **嚴禁任何空洞文學賞析**：${isChineseEffective ? '絕對不要給我寫「作者筆觸細膩」「展現角色內心波瀾」「運用白描對比」等文學鑑賞或讀後心得！若涉及文學評論，僅可引述「具名評論家或作者本人的真實書信／序跋自述」；其餘一律聚焦於「真實地理、歷史制度、民俗細節、名物構造或科學史實」或虛構設定的原型與作用。' : '聚焦可查證之歷史、科學、文化脈絡或虛構設定原型作用，避免空洞文學修辭讚嘆。'}
-3. **緊扣本書背景**：《${meta.title}》（${meta.author}），嚴禁離題聯想無關的現代工程規範或政府技術文件。
+【第二步：規劃編註提案（3~6 則跨維度、絕不雷同之主題）】
+1. **強制正交維度分工（嚴禁同頁多則編註重複背景）**：請讓各提案分別切入完全不同的實體與切面——例如一則寫「器物形制與材質工藝」、一則寫「民俗規矩／社會制度運作」、一則寫「地名方志沿革或自然科學機制」、一則寫「作者真實生平交遊或具名史料」——**嚴禁兩則以上都只泛論同一個城市風貌或同一時代背景**！
+2. **不可忽略任何讀者劃記**：每一條「青筆劃記句段」都必須分別對應 1 則編註；同時主動納入本頁所有生僻舊詞、專有名詞與歷史掌故。
+3. **嚴禁任何空洞文學賞析**：${isChineseEffective ? '絕對不要寫「作者筆觸細膩」「展現角色內心」「運用白描對比」等文學鑑賞！僅在可引述具名評論家或作者自述時才涉評論；其餘一律聚焦「具體起源、材質構造、制度規矩、地域差異或科學機制」。' : '聚焦具體起源、構造、制度規矩或科學機制，避免空洞修辭讚嘆。'}
+4. **緊扣本書背景**：《${meta.title}》（${meta.author}），嚴禁離題聯想無關的現代工程規範或政府技術文件。
 4. 請於回傳 JSON 頂層附上 "bookNature":"nonfiction|fiction|hybrid" 與 "passageNature":"factual_nonfiction|literary_fiction|mixed_allegory"，並在每則 proposal 內附上 "isInventedOrFictional": true|false。
 
 嚴格回傳 JSON：
@@ -11730,9 +12149,11 @@ ${chunkProse}
           appendPreview(`【Stage 2 詞彙】${Object.values(lexiconMap).map(v => v.surfaceWord + '(' + v.zhWord + ')').join('、')}`);
 
           let completed3b = 0;
+          const coveredInRun = [];
           const build3bTask = async (prop, i) => {
             const passageNature = s3a?.passageNature || 'mixed_allegory';
             const isFictEntity = Boolean(prop.isInventedOrFictional);
+            const coveredHint = coveredInRun.length ? `\n【本頁其他編註已寫主題（嚴禁重複相同的背景開頭或知識點，請切入全新角度）】：${coveredInRun.join('；')}` : '';
             const textPassPrompt = `書籍：《${meta.title}》（作者：${meta.author}，年份：${meta.year || '不詳'}，全書性質：${meta.realityMode || 'auto'}，當前篇目性質：${passageNature}）。
 本頁原文：
 """
@@ -11740,15 +12161,15 @@ ${chunkProse}
 """
 標的片段：「${prop.anchorPhrase || ''}」（是否為作者杜撰虛構設定：${isFictEntity ? '是（虛構設定）' : '否（現實存在或傳統概念）'}）
 主題：${prop.topic}（類型：${prop.category}）
-核對素材：${prop.verifiedFactSeed || ''}
+核對素材：${prop.verifiedFactSeed || ''}${coveredHint}
 
-請撰寫嚴謹編註本文：
+請撰寫飽滿而精準的編註本文：
 1. ${isFictEntity
-  ? '【虛構名詞專責方向】此名詞屬於文學虛構設定，**嚴禁誤當作真實歷史地理硬湊假座標或史實**！請務實解析：①它可能影射或化用了什麼現實原型／歷史典故（有明確考證才寫）；②命名的字面與文化隱喻；③它在《' + meta.title + '》故事結構與世界觀中的功能。'
-  : '【實證考據方向】必須寫出真實年份、方位、形制、制度規矩或科學定律成立條件；嚴禁空泛文學賞析套話與無佐證臆測。'}
-2. 語調冷靜節制，禁止出現「瑞士排版」「HUD」「版型」等設計術語。
+  ? '【虛構名詞專責方向】此名詞屬於文學虛構設定，嚴禁誤當作真實歷史地理硬湊假座標！請深入解析：①可能影射或化用的現實原型／歷史典故；②命名的字面、詞源與文化隱喻；③它在《' + meta.title + '》故事結構與世界觀中的功能。'
+  : '【多層次實證考據方向】請直接切入主題，具體展開：①起源或演變年代；②實物形制材質、街巷方位或民俗制度的實際運作細節；③地域／時代比較或科學運作機制；④回到本頁句中的精準含義。'}
+2. 語調冷靜節制，嚴禁空泛文學賞析套話與「瑞士排版」「HUD」「版型」等設計術語。
 嚴格回傳 JSON：
-{"enHead":"CONCISE ENGLISH TAG · ","zhHead":"4-9字繁中標題","body":"${isDeep ? '210~290' : '150~220'}字扎實繁體中文嚴謹編註"}`;
+{"enHead":"CONCISE ENGLISH TAG · ","zhHead":"4-9字繁中標題","body":"${isDeep ? '240~320' : '170~240'}字扎實豐富的繁體中文編註"}`;
 
             let textRes;
             let noteSources = [];
@@ -11759,8 +12180,9 @@ ${chunkProse}
                 progressPct: Math.min(86, 56 + prefixProgress + Math.round((i / Math.max(1, proposals.length)) * 22))
               });
               const gRes = await callGeminiGrounded(
-                `針對書籍《${meta.title}》（${meta.author}，背景：${meta.bookIntro || ''}）與書中原文片段「${prop.anchorPhrase || ''}」、主題「${prop.topic}」，請在《${meta.title}》對應的歷史文化與科學脈絡下查證真實史實與定義；若搜尋出現無關之現代工程標準、公文或檔案技術規範，請務必忽略排除：`,
-                (facts) => `${textPassPrompt}\n\n【Google 實查核對資料（若與《${meta.title}》語境明顯無關則捨棄不採，嚴禁寫入無佐證臆測）】:\n${facts || ''}`,
+                `針對書籍《${meta.title}》（${meta.author}，背景：${meta.bookIntro || ''}）與書中原文片段「${prop.anchorPhrase || ''}」、主題「${prop.topic}」，請在《${meta.title}》對應的歷史文化與科學脈絡下查證真實史實與定義。
+【中華掌故／歷史核對重點】：請特別查明【人物主客關係（誰對誰做了什麼）、朝代先後與地域歸屬、吉凶褒貶與因果正反方向（切勿張冠李戴或完全講反）】；若搜尋出現無關之現代工程標準或技術規範請務必排除：`,
+                (facts) => `${textPassPrompt}\n\n【Google 實查核對資料（人物主客、朝代地域與正反方向必須 100% 依此核對；若與《${meta.title}》無關則捨棄不採）】:\n${facts || ''}`,
                 0.2,
                 { deepMode: true }
               );
@@ -11768,28 +12190,28 @@ ${chunkProse}
               noteSources = gRes.sources || [];
               rawSearchFacts = gRes.rawSearchText || '';
 
-              // Deep Mode Academic Fact-Check & Anti-Dramatization Audit Pass
+              // Deep Mode Academic Fact-Check, Anti-Reversal & Anti-Dramatization Audit Pass
               updateJob({
-                stageLabel: `深度模式 · 學術真實性與去戲劇化複核「${textRes.zhHead || prop.topic}」...`,
+                stageLabel: `深度模式 · 史實正反與主客關係複核「${textRes.zhHead || prop.topic}」...`,
                 progressPct: Math.min(88, 60 + prefixProgress + Math.round((i / Math.max(1, proposals.length)) * 22))
               });
-              const auditPrompt = `請擔任嚴格的百科審稿編輯，複核以下編註草稿：
+              const auditPrompt = `請擔任嚴格的史學與百科審稿編輯，逐條對質複核以下編註草稿：
 標題：${textRes.zhHead || prop.topic}
 草稿內容：
 """
 ${textRes.body || ''}
 """
-核對參考資料：
+Google 實查核對資料：
 """
-${rawSearchFacts.slice(0, 1800)}
+${rawSearchFacts.slice(0, 2200)}
 """
-請檢查並修正以下三項問題（若無問題則保留並精煉）：
-1. 是否有過度戲劇化、浪漫化腦補或毫無史料依據的心理揣測？若有，改回冷靜平實之考據語氣。
-2. 引用的科學定律、光學／物理／生物原理或數學比例是否準確無誤？若有誤用或條件遺漏，立刻修正或刪除該錯誤推論。
-3. 年份、人物關係與地名是否與核對資料一致？若有無法確證之數字，移除該猜測數字。
+請先在 JSON 的 factAudit 中列出核對結果，再修正草稿中的問題：
+1. 【主客與人物關係】草稿中「誰說了什麼、誰對誰做了什麼、誰為主誰為輔」是否與核對資料一致？若有衝突或疑似張冠李戴，立即更正或刪除該句。
+2. 【正反方向與因果邏輯】原典或習俗的吉凶、禁忌、褒貶、因果前後順序是否完全正確（不可寫反）？若有反轉錯誤立即修正。
+3. 【保留公認豐富細節】**只要無矛盾且屬學界／民俗公認的具體名物材質、制度細節與文化脈絡，請務必保留其豐富度（維持 230～310 字扎實篇幅），切勿因搜尋摘要簡短而過度刪成空洞短文！**僅刪除過度戲劇化臆測與不確定的精確數字。
 
 嚴格回傳 JSON：
-{"enHead":"${escapeHtml(textRes.enHead || 'NOTE · ')}","zhHead":"修訂後精煉繁中標題","body":"複核定稿後之繁體中文編註正文"}`;
+{"factAudit":{"whoDidWhat":"核對人物主客","polarity":"核對正反吉凶因果","dynastyRegion":"核對朝代與地域"},"enHead":"${escapeHtml(textRes.enHead || 'NOTE · ')}","zhHead":"修訂後精煉繁中標題","body":"複核定稿後之繁體中文編註正文"}`;
               const audited = await callGeminiResilient(auditPrompt, [], 0.15, { deepMode: true });
               if (audited && audited.body) {
                 textRes = audited;
@@ -11844,6 +12266,7 @@ ${textRes.body || ''}
             built.key = `p${pageIndex}_note_${i}`;
             built.sources = noteSources;
             built.anchorPhrase = prop.anchorPhrase;
+            coveredInRun.push(`${built.zhHead || prop.topic}（${(textRes.body || '').slice(0, 48)}）`);
             appendPreview(`【編註 ${i + 1}】${built.zhHead || built.title}${visRes?.hasVisual ? ' (附圖表)' : ''}\n${(textRes.body || '').slice(0, 120)}...`);
             return built;
           };
@@ -12493,19 +12916,39 @@ ${textRes.body || ''}
         document.getElementById('nb-werner-preview').textContent = `${item.hex.toUpperCase()} · ${item.name}`;
       });
 
-      // Book Cover Customizer Modal (Side/Bottom Live Preview on 3D Book)
+      // Book Cover Customizer Modal (Side/Bottom Live Preview on 3D Book + Zoom/Pan + Bauhaus/Arch + Random Palette)
       let ccCoverColor = '#22295c';
       let ccRibbonColor = '#A62626';
       let ccCoverSeed = 0;
+      let ccArtStyle = 'arch';
+      let ccPalette = null;
+      let ccZoom = 1;
+      let ccPanX = 0;
+      let ccPanY = 0;
       let ccOrigBackup = null;
+
+      function syncCcStyleControls() {
+        const stBtn = document.getElementById('cc-art-style-btn');
+        if (stBtn) stBtn.textContent = ccArtStyle === 'bauhaus' ? '版型：包浩斯海報版' : '版型：拱門幾何版';
+        const zSlider = document.getElementById('cc-zoom-slider');
+        const zLbl = document.getElementById('cc-zoom-lbl');
+        if (zSlider) zSlider.value = String(ccZoom);
+        if (zLbl) zLbl.textContent = `${ccZoom.toFixed(1)}×`;
+      }
 
       function pushLiveCoverPreview() {
         if (!selectedShelfBookId) return;
         const bk = FolioLibraryState.index.find(b => b.bookId === selectedShelfBookId) || {};
+        syncCcStyleControls();
         applyBookToShowcase3D(Object.assign({}, bk, {
           coverUrl: document.getElementById('cc-cover-url').value.trim(),
           coverColor: ccCoverColor,
           coverSeed: ccCoverSeed,
+          coverArtStyle: ccArtStyle,
+          coverPalette: ccPalette,
+          coverZoom: ccZoom,
+          coverPanX: ccPanX,
+          coverPanY: ccPanY,
           ribbonColor: ccRibbonColor,
           ribbonEnabled: document.getElementById('cc-ribbon-enabled').checked
         }));
@@ -12521,6 +12964,48 @@ ${textRes.body || ''}
       });
       ccObserver.observe(document.getElementById('cover-customizer-modal'), { attributes: true, attributeFilter: ['class'] });
 
+      // Direct Drag & Wheel Zoom on 3D Cover Face while Customizing
+      const coverFrontFaceEl = coverBook3d.querySelector('.cover-front-face');
+      let ccDragPan = null;
+      let suppressCoverOpenOnce = false;
+      coverFrontFaceEl?.addEventListener('pointerdown', ev => {
+        if (!coverShowcase.classList.contains('is-customizing') || ev.target.closest('#cover-ribbon')) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        ccDragPan = { sx: ev.clientX, sy: ev.clientY, ox: ccPanX, oy: ccPanY, moved: false };
+        coverFrontFaceEl.setPointerCapture(ev.pointerId);
+      });
+      coverFrontFaceEl?.addEventListener('pointermove', ev => {
+        if (!ccDragPan) return;
+        const dx = ev.clientX - ccDragPan.sx;
+        const dy = ev.clientY - ccDragPan.sy;
+        if (Math.hypot(dx, dy) > 4) { ccDragPan.moved = true; suppressCoverOpenOnce = true; }
+        const w = Math.max(120, coverFrontFaceEl.offsetWidth);
+        const h = Math.max(160, coverFrontFaceEl.offsetHeight);
+        const maxShift = Math.max(0, (ccZoom - 1) * 0.5);
+        ccPanX = Math.max(-maxShift, Math.min(maxShift, ccDragPan.ox + dx / w));
+        ccPanY = Math.max(-maxShift, Math.min(maxShift, ccDragPan.oy + dy / h));
+        pushLiveCoverPreview();
+      });
+      const stopCcDrag = () => {
+        if (!ccDragPan) return;
+        ccDragPan = null;
+        setTimeout(() => { suppressCoverOpenOnce = false; }, 120);
+      };
+      coverFrontFaceEl?.addEventListener('pointerup', stopCcDrag);
+      coverFrontFaceEl?.addEventListener('pointercancel', stopCcDrag);
+      coverFrontFaceEl?.addEventListener('wheel', ev => {
+        if (!coverShowcase.classList.contains('is-customizing')) return;
+        ev.preventDefault();
+        ccZoom = Math.max(1, Math.min(3.2, +(ccZoom + (ev.deltaY < 0 ? 0.15 : -0.15)).toFixed(2)));
+        pushLiveCoverPreview();
+      }, { passive: false });
+      coverBook3d.addEventListener('click', ev => {
+        if (coverShowcase.classList.contains('is-customizing') || suppressCoverOpenOnce) {
+          ev.stopImmediatePropagation();
+        }
+      }, true);
+
       document.getElementById('cov-customize-btn').addEventListener('click', () => {
         if (!selectedShelfBookId) return;
         closeCovGearPopover();
@@ -12529,13 +13014,20 @@ ${textRes.body || ''}
         ccCoverColor = bk.coverColor || '#22295c';
         ccRibbonColor = bk.ribbonColor || '#A62626';
         ccCoverSeed = bk.coverSeed || hashStringToSeed(bk.bookId || bk.title);
+        ccArtStyle = bk.coverArtStyle || 'arch';
+        ccPalette = Array.isArray(bk.coverPalette) ? bk.coverPalette.slice() : null;
+        ccZoom = Number(bk.coverZoom || 1);
+        ccPanX = Number(bk.coverPanX || 0);
+        ccPanY = Number(bk.coverPanY || 0);
         document.getElementById('cc-cover-url').value = bk.coverUrl || '';
         document.getElementById('cc-ribbon-enabled').checked = Boolean(bk.ribbonEnabled);
         document.getElementById('cc-cover-color-lbl').textContent = ccCoverColor;
         document.getElementById('cc-ribbon-color-lbl').textContent = ccRibbonColor;
+        syncCcStyleControls();
 
         populateWernerGrid(document.getElementById('cc-werner-cover-grid'), ccCoverColor, item => {
           ccCoverColor = item.hex;
+          ccPalette = null;
           document.getElementById('cc-cover-color-lbl').textContent = `${item.name} (${item.hex})`;
           pushLiveCoverPreview();
         });
@@ -12556,8 +13048,28 @@ ${textRes.body || ''}
         document.getElementById('cc-cover-url').value = '';
         pushLiveCoverPreview();
       });
+      document.getElementById('cc-art-style-btn')?.addEventListener('click', () => {
+        ccArtStyle = ccArtStyle === 'bauhaus' ? 'arch' : 'bauhaus';
+        pushLiveCoverPreview();
+      });
       document.getElementById('cc-regen-art-btn')?.addEventListener('click', () => {
         ccCoverSeed = Math.floor(Math.random() * 900000000) + 100000;
+        pushLiveCoverPreview();
+      });
+      document.getElementById('cc-random-palette-btn')?.addEventListener('click', () => {
+        ccPalette = pickRandomCoverPalette();
+        ccCoverColor = ccPalette[2] || ccPalette[0];
+        document.getElementById('cc-cover-color-lbl').textContent = `隨機五色盤 (${ccCoverColor})`;
+        pushLiveCoverPreview();
+      });
+      document.getElementById('cc-zoom-slider')?.addEventListener('input', e => {
+        ccZoom = Number(e.target.value);
+        pushLiveCoverPreview();
+      });
+      document.getElementById('cc-reset-crop-btn')?.addEventListener('click', () => {
+        ccZoom = 1;
+        ccPanX = 0;
+        ccPanY = 0;
         pushLiveCoverPreview();
       });
       document.getElementById('cc-cover-file').addEventListener('change', async e => {
@@ -12573,7 +13085,18 @@ ${textRes.body || ''}
         if (!selectedShelfBookId) return;
         const coverUrl = document.getElementById('cc-cover-url').value.trim();
         const ribbonEnabled = document.getElementById('cc-ribbon-enabled').checked;
-        const patch = { coverUrl, coverColor: ccCoverColor, coverSeed: ccCoverSeed, ribbonColor: ccRibbonColor, ribbonEnabled };
+        const patch = {
+          coverUrl,
+          coverColor: ccCoverColor,
+          coverSeed: ccCoverSeed,
+          coverArtStyle: ccArtStyle,
+          coverPalette: ccPalette,
+          coverZoom: ccZoom,
+          coverPanX: ccPanX,
+          coverPanY: ccPanY,
+          ribbonColor: ccRibbonColor,
+          ribbonEnabled
+        };
 
         const idxItem = FolioLibraryState.index.find(b => b.bookId === selectedShelfBookId);
         if (idxItem) Object.assign(idxItem, patch);
@@ -12654,14 +13177,14 @@ ${plainProse}
 請先判斷當前篇目屬「真實紀實」或「文學虛構」，若探討之名詞為作者杜撰虛構，應解析其原型影射、命名隱喻或結構作用（不可硬套假現實座標）；並換一個全新切入角度撰寫嚴謹考據（不可重複舊角度「${oldNote.zhHead || oldNote.title}」），嚴禁空洞文學鑑賞與無佐證臆測。回傳 JSON：
 {"enHead":"ENGLISH TAG · ","zhHead":"全新繁中標題","body":"190~270字扎實繁體中文全新考據"}`;
               const gRes = await callGeminiGrounded(
-                `請針對《${bookObj.meta.title}》（${bookObj.meta.author}）與主題「${oldNote.zhHead || oldNote.title}」相關脈絡，以 Google 搜尋查證精確年份、跨學科科學定義、真實實證數據或作者生平事實：`,
-                (facts) => `${prompt}\n\n【Google 實查核對資料（禁止寫入無佐證之臆測）】：\n${facts || ''}`,
+                `請針對《${bookObj.meta.title}》（${bookObj.meta.author}）與主題「${oldNote.zhHead || oldNote.title}」相關脈絡，以 Google 搜尋查證精確年份、人物主客關係、朝代地域、正反原意（切勿講反）或科學定義：`,
+                (facts) => `${prompt}\n\n【Google 實查核對資料（禁止寫入無佐證之臆測或顛倒主客正反）】：\n${facts || ''}`,
                 0.25,
                 { deepMode: true }
               );
               let textRes = gRes.data;
-              setProgress('深度複核：查驗科學原理與史實準確性...', 60);
-              const audited = await callGeminiResilient(`複核以下編註草稿是否符合「核對資料」與科學史實準則（刪除任何過度戲劇化臆測與錯誤科學類比）：\n標題：${textRes.zhHead || ''}\n正文：${textRes.body || ''}\n核對資料：${(gRes.rawSearchText || '').slice(0, 1500)}\n回傳 JSON：{"enHead":"${escapeHtml(textRes.enHead || 'NOTE · ')}","zhHead":"定稿標題","body":"複核定稿正文"}`, [], 0.15, { deepMode: true });
+              setProgress('深度複核：查驗人物主客、正反因果與史實準確性...', 60);
+              const audited = await callGeminiResilient(`逐條對質複核以下編註草稿：\n1. 檢查「人物主客（誰對誰）」、「因果正反吉凶（切勿講反）」、「朝代與地域」是否與核對資料一致，凡存疑或不符者立即刪除或修正；\n2. 刪除過度戲劇化臆測與錯誤科學類比。\n標題：${textRes.zhHead || ''}\n正文：${textRes.body || ''}\n核對資料：${(gRes.rawSearchText || '').slice(0, 2000)}\n回傳 JSON：{"factAudit":{"whoDidWhat":"","polarity":"","dynastyRegion":""},"enHead":"${escapeHtml(textRes.enHead || 'NOTE · ')}","zhHead":"定稿標題","body":"複核定稿正文"}`, [], 0.15, { deepMode: true });
               if (audited && audited.body) textRes = audited;
 
               setProgress('Pass 2/2：檢視定稿內容並生成對應圖表／時間軸...', 76);
@@ -16490,9 +17013,12 @@ ${isChineseRuntime ? '（中文語境僅當確實出現極罕見古漢語倒裝�
 【第一步：判斷全書與本頁篇目「真實 vs 虛構」】
 先判斷當前頁篇目屬真實紀實（factual_nonfiction）、文學虛構（literary_fiction）還是虛實交錯（mixed_allegory），並為每個提案標記 isInventedOrFictional: true/false（該專有名詞／地名／人物是否為作者杜撰）。
 - 若屬作者杜撰虛構（isInventedOrFictional: true）：嚴禁誤當作真實歷史地理硬查假座標，改朝「現實原型影射（有明確學界共識才寫）、命名隱喻、或在本書結構與世界觀中的功能」進行解析。
-- 若屬真實存在之舊詞、古地名／會館機構、民俗制度、器物或歷史科學事實：進行扎實史實名物考據（共 3~6 則，納入全部青筆劃記，嚴禁空洞修辭鑑賞與無關現代技術規範）。
 
-回傳 JSON：{"bookNature":"nonfiction|fiction|hybrid","passageNature":"factual_nonfiction|literary_fiction|mixed_allegory","proposals":[{"key":"n1","anchorPhrase":"本頁原文中確實存在的2-5字片段","isInventedOrFictional":false,"category":"allusion|author_era|association|nuance","topic":"具體考據主題"}]}`, [], 0.24, { deepMode: true });
+【第二步：規劃 3~6 則跨維度、絕不雷同之實質考據提案】
+1. **強制分散知識維度（嚴禁相似雷同）**：請讓各提案分別對應**完全不同的實體與切面**——① 器物服飾／飲食／建築形制工藝；② 民俗禮俗／行規制度／方言掌故；③ 真實地理方位／歷史事件沿革；④ 自然／物理／醫學工藝原理；⑤ 作者真實生平交遊或具名史料評述——**絕不可多則都在重複同一個城市或同一時代概論**！
+2. 完整納入全部青筆劃記，主動發掘生僻詞與專有名詞，嚴禁空洞修辭文學鑑賞與無關現代技術規範。
+
+回傳 JSON：{"bookNature":"nonfiction|fiction|hybrid","passageNature":"factual_nonfiction|literary_fiction|mixed_allegory","proposals":[{"key":"n1","anchorPhrase":"本頁原文中確實存在的2-5字片段","isInventedOrFictional":false,"category":"allusion|author_era|association|nuance","topic":"具體且與其他則切面完全不同的考據主題"}]}`, [], 0.24, { deepMode: true });
 
             const passageNature = s3a.passageNature || 'mixed_allegory';
             const proposals = Array.isArray(s3a.proposals) ? s3a.proposals : [];
@@ -16507,25 +17033,35 @@ ${isChineseRuntime ? '（中文語境僅當確實出現極罕見古漢語倒裝�
               });
             }
 
+            const coveredOnPage = [];
             for (let i = 0; i < proposals.length; i++) {
               const pr = proposals[i];
               const isFictEntity = Boolean(pr.isInventedOrFictional);
+              const coveredCtx = coveredOnPage.length ? `\n【本頁其他編註已寫內容（嚴禁重複相同的時代背景鋪陳或重複知識點，必須直接展開全新切面）】：${coveredOnPage.join('；')}` : '';
               setProgress(`Stage 3b/4 (${i + 1}/${proposals.length})：實查並審稿「${pr.topic}」...`, 62 + Math.round(((i + 1) / Math.max(1, proposals.length)) * 28));
               const gRes = await callGeminiGrounded(
                 isFictEntity
                   ? `針對文學作品《${meta.title}》（${meta.author}）中的虛構設定「${pr.anchorPhrase || ''}」（${pr.topic}），檢索評論界或作者對其「現實原型影射、命名隱喻與結構作用」之研究資料（勿誤當作真實世界存在地點，排除無關現代技術規範）：`
-                  : `針對書籍《${meta.title}》（${meta.author}）原句「${pr.anchorPhrase || ''}」與主題「${pr.topic}」，請以維基百科、歷史方志或權威史料查證其具體年代、地理位置、制度沿革、名物材質或真實掌故（若搜尋結果為無關之現代軟體／工程／檔案技術規範請完全捨棄）：`,
-                (facts) => `撰寫扎實豐富、冷靜節制的編註正文（220~300 字繁體中文，當前篇目性質：${passageNature}）。
+                  : `針對書籍《${meta.title}》（${meta.author}）原句「${pr.anchorPhrase || ''}」與主題「${pr.topic}」，請以維基百科、歷史方志或權威史料查證：(1) 詞條起源年代與演變；(2) 具體形制材質、街巷方位或民俗制度規矩；(3) 人物主客關係、朝代先後、南北地域與吉凶正反方向（嚴禁張冠李戴或完全講反）。無關現代技術規範噪音請捨棄：`,
+                (facts) => `撰寫內容飽滿、多層次且冷靜節制的考據正文（240~320 字繁體中文，當前篇目性質：${passageNature}）。${coveredCtx}
 【硬性規定】：
-- ${isFictEntity ? '此名詞屬虛構創作設定，須辨析其原型影射（若有）、命名語義隱喻與文本結構功能，嚴禁錯寫為現實存在地點！' : '必須具體寫出真實年代、方位、形制、運作規矩或史料根據！'}
-- **絕對禁止空泛的文學賞析、心理揣測或「展現了……意境」等套話**；
-- 若實查資料出現無關現代技術規範噪音，完全捨棄不用；緊扣《${meta.title}》。
-實查資料：\n${facts || ''}\nJSON：{"enHead":"NOTE · ","zhHead":"4-9字精煉標題","body":"220-300字繁體中文深度編註正文"}`,
-                0.2,
+- ${isFictEntity ? '此名詞屬虛構創作設定，須辨析其原型影射、命名語義隱喻與文本結構功能，嚴禁錯寫為現實存在地點！' : '請具體展開：①起源年代與來歷；②實物構造／民俗規矩／制度細節；③與他時他地之對照或科學機制；④在原文語境下的確切指向。人物主客、朝代地域與正反方向須與實查一致！'}
+- **絕對禁止空泛的文學賞析、心理揣測或「展現了……意境」等套話**，也不要重複其他編註寫過的概論；
+- 若實查資料出現無關現代技術規範噪音，捨棄不用；緊扣《${meta.title}》。
+實查資料：\n${facts || ''}\nJSON：{"enHead":"NOTE · ","zhHead":"4-9字精煉標題","body":"240-320字繁體中文深度飽滿編註正文"}`,
+                0.22,
                 { deepMode: true }
               );
-              const audited = await callGeminiResilient(`複核以下編註草稿：\n1. 若錯將虛構設定當成現實史實或地理（當前屬${isFictEntity ? '虛構設定' : '現實考據'}），立即修正；\n2. 刪除空洞文學賞析套話與無關現代技術規範噪音。\n標題：${gRes.data.zhHead || pr.topic}\n草稿：${gRes.data.body || ''}\n實查資料：${(gRes.rawSearchText || '').slice(0, 1800)}\n回傳 JSON：{"enHead":"${escapeHtml(gRes.data.enHead || 'NOTE · ')}","zhHead":"定稿標題","body":"複核定稿正文"}`, [], 0.15, { deepMode: true });
+              const audited = await callGeminiResilient(`審校以下編註草稿：
+1. 【主客與正反糾錯】：僅在草稿中之「人物誰對誰、朝代先後、南北地域、民俗吉凶或典故正反原意」與實查資料明確矛盾或有顛倒風險時，予以更正或刪除該句。
+2. 【虛實檢查】：若錯將虛構設定當成現實史實或地理（當前屬${isFictEntity ? '虛構設定' : '現實考據'}），立即修正。
+3. 【保留飽滿實質細節】：**凡無矛盾且屬公認之名物形制、制度細節、起源演變與文化脈絡，請務必保留其完整深度（維持 230～310 字扎實篇幅），切勿過度刪削成空洞短句！**僅移除空洞文學賞析與無關技術規範噪音。
+標題：${gRes.data.zhHead || pr.topic}
+草稿：${gRes.data.body || ''}
+實查資料：${(gRes.rawSearchText || '').slice(0, 2200)}
+回傳 JSON：{"factAudit":{"whoDidWhat":"人物主客核對","polarity":"正反吉凶因果核對","dynastyRegion":"朝代地域核對"},"enHead":"${escapeHtml(gRes.data.enHead || 'NOTE · ')}","zhHead":"定稿標題","body":"複核定稿正文"}`, [], 0.15, { deepMode: true });
               const finalNoteText = audited?.body ? audited : gRes.data;
+              coveredOnPage.push(`${finalNoteText.zhHead || pr.topic}（${(finalNoteText.body || '').slice(0, 48)}）`);
 
               const vis = await callGeminiResilient(`檢視定稿決定是否需要圖表（僅用真實數字/時間軸/地理座標，否則 {"hasVisual":false}）：${finalNoteText.zhHead}\n${finalNoteText.body}\n【地圖規則】若涉及地圖，請勿手繪 SVG，改提供精確真實十進位 lat/lon 的 "geo" 物件（虛構地點關聯圖設 isFictionalMap:true）。JSON：{"hasVisual":true|false,"type":"hud|swiss","code":"MAP/FIG/TIME","geo":{"isFictionalMap":${isFictEntity},"points":[{"label":"地名","lat":39.904,"lon":116.407}],"edges":[[0,1]]},"svg":"<svg class='hud-diagram' viewBox='0 0 160 66' fill='none'>...</svg>","metrics":[{"val":"...","lbl":"..."}],"rows":[{"label":"...","val":"...","pct":80,"color":"red"}]}`, [], 0.15, { deepMode: true });
               const nk = `p${contentIdx}_note_${i}`;
