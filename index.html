@@ -37,7 +37,7 @@
       font-weight: 400 700;
       font-style: normal;
       font-display: swap;
-      unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF, U+20000-2FA1F;
+      unicode-range: U+2000-206F, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF, U+20000-2FA1F;
     }
     @font-face {
       font-family: 'HandwritingNote';
@@ -47,7 +47,7 @@
       font-weight: 400 700;
       font-style: normal;
       font-display: swap;
-      unicode-range: U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF, U+20000-2FA1F;
+      unicode-range: U+2000-206F, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF, U+20000-2FA1F;
     }
   </style>
 
@@ -681,6 +681,37 @@
     .leaf-front { transform: rotateY(0deg); }
     .leaf-back  { transform: rotateY(180deg); }
 
+    /* Sharp Vector Rendering During Fix-Scroll Zoom (Bypass 1x 3D Layer Cache) */
+    .book-pages.is-zoom-sharp:not(.is-flipping) {
+      perspective: none;
+      transition: width 0.45s var(--ease-silk), box-shadow 0.4s ease;
+    }
+    .book-pages.is-zoom-sharp:not(.is-flipping) .leaf {
+      transform-style: flat;
+      transform: none !important;
+      transition: none !important;
+    }
+    .book-pages.is-zoom-sharp:not(.is-flipping) .leaf.is-flipped {
+      left: 0;
+      right: auto;
+    }
+    .book-pages.is-zoom-sharp:not(.is-flipping) .leaf:not(.is-flipped) {
+      left: auto;
+      right: 0;
+    }
+    .book-pages.is-zoom-sharp:not(.is-flipping) .leaf-face,
+    .book-pages.is-zoom-sharp:not(.is-flipping) .static-left,
+    .book-pages.is-zoom-sharp:not(.is-flipping) .static-right {
+      backface-visibility: visible;
+      -webkit-backface-visibility: visible;
+      transform: none !important;
+    }
+    .book-pages.is-zoom-sharp:not(.is-flipping) .leaf-face:not(.is-active-face),
+    .book-pages.is-zoom-sharp:not(.is-flipping) .static-left:not(.is-active-face),
+    .book-pages.is-zoom-sharp:not(.is-flipping) .static-right:not(.is-active-face) {
+      display: none;
+    }
+
     /* =========================================================
        PAGE SURFACE & COLUMN-SCOPED FOLDING PAPER STRIPS
        ========================================================= */
@@ -969,10 +1000,10 @@
       transition: opacity 0.28s ease, filter 0.28s ease, left 0.35s var(--ease-silk), top 0.35s var(--ease-silk), border-color 0.22s ease;
     }
 
-    /* Local PDF Renderer + Free-Form Interactive Text Overlay + Pure Reading Mode */
+    /* Local PDF Renderer + Full-Bleed Spine Join + Opaque Hover/Active Editable Overlay Blocks */
     .pdf-page-canvas-wrap {
       position: absolute;
-      inset: 14px 14px 36px 14px;
+      inset: 0;
       z-index: 2;
       display: none;
       align-items: center;
@@ -983,12 +1014,28 @@
     .page-surface.has-pdf-page:not(.is-pdf-pure-mode) .pdf-page-canvas-wrap {
       display: flex;
     }
+    .page-surface.is-left.has-pdf-page:not(.is-pdf-pure-mode) .pdf-page-canvas-wrap {
+      justify-content: flex-end;
+    }
+    .page-surface.is-right.has-pdf-page:not(.is-pdf-pure-mode) .pdf-page-canvas-wrap {
+      justify-content: flex-start;
+    }
+    [data-theme="atlas"] .page-surface.has-pdf-page:not(.is-pdf-pure-mode) .atlas-map-layer {
+      display: none !important;
+    }
+    .page-surface.has-pdf-page:not(.is-pdf-pure-mode) .page-folio {
+      background: var(--card-bg);
+      padding: 1px 6px;
+      border: 1px solid var(--ink-hairline);
+      border-radius: 2px;
+      bottom: 10px;
+    }
     .pdf-page-canvas-wrap canvas {
       max-width: 100%;
       max-height: 100%;
       width: auto;
       height: auto;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      box-shadow: none;
       transition: filter 0.35s ease;
     }
     html[data-pdf-filter="dark"] .pdf-page-canvas-wrap canvas {
@@ -1000,7 +1047,7 @@
     .pdf-overlay-stage {
       position: absolute;
       inset: 0;
-      z-index: 7;
+      z-index: 15;
       pointer-events: none;
     }
     .page-surface.has-pdf-page:not(.is-pdf-pure-mode) .text-column {
@@ -1013,28 +1060,121 @@
     .pdf-overlay-block {
       position: absolute;
       pointer-events: auto;
-      padding: 2px 4px;
+      padding: 9px 11px 11px;
       border-radius: 2px;
-      background: rgba(252, 245, 229, 0.04);
-      border: 1px dashed transparent;
+      background: transparent;
+      border: 1px solid transparent;
       color: transparent;
       font-family: var(--font-body);
-      font-size: 9.5px;
-      line-height: 1.35;
-      overflow: visible;
-      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+      font-size: 10.2px;
+      line-height: 1.5;
+      text-align: left;
+      opacity: 0;
+      overflow: hidden;
+      cursor: move;
+      transition: opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+    .pdf-overlay-block .prose-body,
+    .pdf-overlay-block .prose-body p {
+      text-align: left !important;
+      hyphens: none !important;
+      -webkit-hyphens: none !important;
+      word-spacing: normal;
+      cursor: text;
+    }
+    .pdf-overlay-block .pdf-block-resize {
+      display: none;
     }
     .pdf-overlay-block:hover,
     .pdf-overlay-block.is-block-active {
-      background: rgba(252, 245, 229, 0.88);
-      border-color: var(--accent-blue);
+      opacity: 1;
+      height: auto !important;
+      min-width: 180px;
+      background: var(--page-left-bg);
+      border: 1.5px solid var(--accent-blue);
       color: var(--ink-body);
-      z-index: 20;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.26);
+      overflow: visible;
+      z-index: 42;
+    }
+    .page-surface.is-right .pdf-overlay-block:hover,
+    .page-surface.is-right .pdf-overlay-block.is-block-active {
+      background: var(--page-right-bg);
+    }
+    .page-surface.is-pdf-blocks-pinned .pdf-overlay-block {
+      opacity: 1;
+      height: auto !important;
+      min-width: 170px;
+      background: var(--page-left-bg);
+      border: 1px solid var(--ink-hairline);
+      color: var(--ink-body);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+      overflow: visible;
+    }
+    .page-surface.is-right.is-pdf-blocks-pinned .pdf-overlay-block {
+      background: var(--page-right-bg);
+    }
+    html[data-pdf-filter="dark"] .page-surface.is-pdf-blocks-pinned .pdf-overlay-block {
+      background: #22211e;
+      color: #EAE6DF;
+    }
+    .pdf-overlay-block.is-block-active {
+      border-color: var(--accent-red) !important;
+    }
+    .preselect-modal-text {
+      max-height: 46vh;
+      overflow-y: auto;
+      padding: 12px 14px;
+      border: 1px solid var(--ink-hairline);
+      background: rgba(128, 128, 128, 0.05);
+      border-radius: 2px;
+      font-family: var(--font-body);
+      font-size: 11.5px;
+      line-height: 1.75;
+      color: var(--ink-body);
+    }
+    .preselect-chip {
+      display: inline;
+      padding: 1px 2px;
+      border-radius: 2px;
+      cursor: pointer;
+      border-bottom: 1px dashed transparent;
+    }
+    .preselect-chip.is-hl-word {
+      background: rgba(244, 196, 48, 0.42);
+      border-bottom-color: #b88a00;
+    }
+    .preselect-chip.is-hl-sent {
+      background: rgba(11, 149, 180, 0.25);
+      border-bottom-color: var(--accent-blue);
+    }
+    .pdf-overlay-block:hover .pdf-block-resize,
+    .pdf-overlay-block.is-block-active .pdf-block-resize {
+      display: block;
     }
     html[data-pdf-filter="dark"] .pdf-overlay-block:hover,
     html[data-pdf-filter="dark"] .pdf-overlay-block.is-block-active {
-      background: rgba(34, 33, 30, 0.9);
+      background: #22211e;
       color: #EAE6DF;
+    }
+    .pdf-block-resize {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 16px;
+      height: 16px;
+      cursor: nwse-resize;
+      touch-action: none;
+    }
+    .pdf-block-resize::before {
+      content: "";
+      position: absolute;
+      right: 3px;
+      bottom: 3px;
+      width: 7px;
+      height: 7px;
+      border-right: 2px solid var(--accent-blue);
+      border-bottom: 2px solid var(--accent-blue);
     }
     .pdf-overlay-block .annot-anchor,
     .pdf-overlay-block .lex-word,
@@ -1157,6 +1297,7 @@
     .chapter-tag { font-family: var(--font-display); font-weight: 400; font-size: 10px; letter-spacing: 0.14em; color: var(--accent-red); white-space: nowrap; }
 
     .prose-body { font-family: var(--font-body); font-size: var(--body-size); line-height: 1.68; color: var(--ink-body); text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+    .prose-body p.is-cjk { font-family: "GenSenRounded", "GenSenRounded TW", "Noto Sans TC", "PingFang TC", sans-serif; text-align: left; letter-spacing: 0.03em; line-break: strict; word-break: normal; }
     .prose-body p { margin: 0; }
     .prose-body p + p { margin-top: 0.48em; text-indent: 1.8em; }
     .prose-body em { font-style: italic; }
@@ -1426,17 +1567,37 @@
     .annot-zoom-body {
       flex: 1;
       overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
+      display: block;
       padding-right: 2px;
+      writing-mode: horizontal-tb !important;
+    }
+    .annot-zoom-body *,
+    .annot-zoom-body .annot-item {
+      writing-mode: horizontal-tb !important;
     }
     .annot-zoom-body .annot-item {
+      position: static !important;
+      left: auto !important;
+      top: auto !important;
+      right: auto !important;
       cursor: default;
-      margin-top: 0 !important;
-      width: 100%;
+      margin: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: auto !important;
       font-size: var(--zoom-note-size, 15px);
-      line-height: 1.58;
+      line-height: 1.62;
+    }
+    .annot-zoom-body .hud-callout,
+    .annot-zoom-body .swiss-card {
+      border: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      padding: 2px 0 !important;
+    }
+    .annot-zoom-body .hud-callout::before,
+    .annot-zoom-body .hud-callout::after {
+      display: none !important;
     }
     .annot-zoom-body .hud-diagram {
       max-height: 145px;
@@ -1813,6 +1974,9 @@
         border: 1px solid var(--hud-border);
         border-radius: 3px;
         box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+      }
+      .bookshelf-grid {
+        margin: 92px -18px 100px;
       }
     }
 
@@ -2232,7 +2396,8 @@
 
     .shelf-book-card {
       position: absolute;
-      width: 52%;
+      width: 54%;
+      height: 70%;
       aspect-ratio: 3 / 4;
       left: 50%;
       top: 50%;
@@ -2362,8 +2527,8 @@
        3D BOOK COVER SHOWCASE (Orwell 1984 3D Spine + #84 Ribbon)
        ========================================================= */
     .cover-showcase-overlay {
-      --cov-w: min(72vw, 44vh, 320px);
-      --cov-h: calc(var(--cov-w) * 1.28);
+      --cov-w: min(68vw, 46vh, 336px);
+      --cov-h: calc(var(--cov-w) * 1.32);
       --cov-d: 34px;
 
       position: fixed;
@@ -3220,7 +3385,7 @@
        ========================================================= */
     .pipeline-pill {
       position: fixed;
-      top: 52px;
+      bottom: 18px;
       right: 16px;
       z-index: 230;
       display: none;
@@ -3230,7 +3395,7 @@
       background: var(--hud-bg);
       border: 1px solid var(--accent-blue);
       border-radius: 99px;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
       font-family: var(--font-zh);
       font-size: 10.5px;
       color: var(--ink-heading);
@@ -3239,6 +3404,22 @@
       -webkit-backdrop-filter: blur(8px);
     }
     .pipeline-pill.is-visible { display: inline-flex; }
+    .pipeline-pill-min-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid var(--ink-hairline);
+      font-size: 9px;
+      line-height: 1;
+      color: var(--ink-faint);
+      margin-left: 2px;
+    }
+    .pipeline-pill.is-minimized .pipeline-pill-min-btn {
+      display: none;
+    }
     .pipeline-pulse {
       width: 7px;
       height: 7px;
@@ -3257,7 +3438,7 @@
 
     .pipeline-drawer {
       position: fixed;
-      top: 88px;
+      bottom: 62px;
       right: 16px;
       z-index: 229;
       width: min(92vw, 330px);
@@ -4554,7 +4735,7 @@
 
   <!-- Top HUD Toolbar -->
   <nav class="hud-toolbar" aria-label="閱讀器功能區">
-    <span class="hud-toolbar-tag">FOLIO</span>
+    <span class="hud-toolbar-tag">NELL</span>
 
     <button id="toggle-bookshelf" class="layer-btn is-highlight" type="button" aria-pressed="false" aria-label="書架" data-tip="開啟典藏書架">
       <svg viewBox="0 0 16 16"><polygon points="8,1.5 14.5,8 8,14.5 1.5,8"/><line x1="5" y1="7" x2="11" y2="7"/><line x1="6.2" y1="9.5" x2="9.8" y2="9.5"/></svg>
@@ -4678,6 +4859,12 @@
       </button>
       <button id="pdf-solo-p1-btn" class="layer-btn is-plain" type="button" aria-pressed="true" data-tip="PDF 首頁單獨：開啟（第一頁單獨呈現在右頁）">
         <svg viewBox="0 0 16 16"><rect x="4" y="2.5" width="8" height="11" rx="1"/></svg>
+      </button>
+      <button id="pdf-pin-blocks-btn" class="layer-btn is-highlight" type="button" aria-pressed="false" data-tip="PDF 原文塊：懸浮才現（點擊切換全部保持開啟）">
+        <svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="4" rx="0.8"/><rect x="2.5" y="9" width="11" height="4" rx="0.8"/></svg>
+      </button>
+      <button id="btn-open-batch-parse" class="layer-btn is-highlight" type="button" data-tip="設定頁數範圍連續 AI 解析">
+        <svg viewBox="0 0 16 16"><path d="M3 4h6M3 8h8M3 12h5M11 3v6M11 11.5v1"/></svg>
       </button>
     </span>
 
@@ -4843,6 +5030,10 @@
             <svg viewBox="0 0 16 16"><circle cx="6.5" cy="6.5" r="4"/><circle cx="10.5" cy="10.5" r="3.5"/></svg>
             <span>自訂色票與封面圖</span>
           </button>
+          <button id="cov-export-book-btn" class="cov-setting-btn" type="button">
+            <svg viewBox="0 0 16 16"><path d="M8 2.5v7.5M5 7l3 3 3-3M3 12.5h10"/></svg>
+            <span>匯出此書完整資料</span>
+          </button>
           <button id="cov-delete-book-btn" class="cov-setting-btn" type="button" style="border-color:rgba(214,40,40,0.55);color:#ff8f8f;">
             <svg viewBox="0 0 16 16"><path d="M3 4.5h10M6 4.5V3h4v1.5M5 4.5l.6 8.5h4.8l.6-8.5"/></svg>
             <span>刪除此書</span>
@@ -4943,12 +5134,11 @@
           <div class="studio-field">
             <label for="inp-gemini-model">預設 AI 視覺分析模型（遇 503 將自動降級備援）</label>
             <select id="inp-gemini-model" class="studio-select">
-              <option value="gemini-4-hydrogen">gemini-4-hydrogen（推薦主力 · 免費層充裕）</option>
-              <option value="gemini-helium">gemini-helium（多模態高併發）</option>
-              <option value="gemini-3.6-flash">gemini-3.6-flash（平衡型）</option>
-              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（極速輕量）</option>
-              <option value="gemini-3.8-flash">gemini-3.8-flash（高峰易 503）</option>
-              <option value="gemini-4-carbon">gemini-4-carbon（付費旗艦深度）</option>
+              <option value="gemini-2.5-flash">gemini-2.5-flash（推薦主力 · 穩定平衡）</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro（深度考據與複雜分析）</option>
+              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（極速輕量省額度）</option>
+              <option value="gemini-3-flash-preview">gemini-3-flash-preview（新世代預覽）</option>
+              <option value="gemini-3.1-flash-lite-preview">gemini-3.1-flash-lite-preview（輕量預覽）</option>
             </select>
           </div>
         </div>
@@ -5000,6 +5190,18 @@
           <button id="btn-import-vault" class="studio-btn" type="button">貼上設定匯入碼</button>
         </div>
       </div>
+
+      <div class="studio-section">
+        <div class="studio-section-lbl"><span>書籍資料完整備份與還原（JSON）</span></div>
+        <div class="studio-row-inline">
+          <button id="btn-export-current-book" class="studio-btn" type="button">匯出目前書籍</button>
+          <button id="btn-export-all-books" class="studio-btn is-accent" type="button">一鍵備份全部書籍</button>
+          <label class="studio-btn" style="cursor:pointer;">
+            <span>匯入備份還原</span>
+            <input id="inp-import-backup-json" type="file" accept=".json,application/json" hidden />
+          </label>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -5027,6 +5229,10 @@
           </label>
           <span id="import-book-status" style="font-size:10px;color:var(--ink-faint);"></span>
         </div>
+        <label class="studio-switch" style="margin-top:8px;font-size:10.5px;color:var(--ink-note);">
+          <input id="chk-extract-native-cover" type="checkbox" checked />
+          <span>匯入 PDF / EPUB 時自動擷取並沿用原生首頁封面</span>
+        </label>
       </div>
 
       <div class="studio-section" style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;">
@@ -5243,11 +5449,68 @@
     </div>
   </div>
 
+  <!-- Batch Range Parse Modal for PDF / EPUB -->
+  <div id="batch-parse-modal" class="studio-modal-backdrop" aria-hidden="true">
+    <div class="studio-modal" role="dialog" aria-label="頁數範圍連續 AI 解析">
+      <div class="studio-modal-head">
+        <span class="studio-modal-title">頁數範圍連續 AI 解析</span>
+        <span class="studio-modal-code">BATCH PARSE</span>
+        <button class="studio-modal-close" type="button" data-close-modal="batch-parse-modal">×</button>
+      </div>
+      <div class="studio-grid-2">
+        <div class="studio-field">
+          <label for="bp-start-page">起始頁碼（1 起算）</label>
+          <input id="bp-start-page" class="studio-input" type="number" min="1" value="1" />
+        </div>
+        <div class="studio-field">
+          <label for="bp-end-page">結束頁碼</label>
+          <input id="bp-end-page" class="studio-input" type="number" min="1" value="3" />
+        </div>
+      </div>
+      <div class="studio-field">
+        <label class="studio-switch">
+          <input id="bp-skip-done" type="checkbox" checked />
+          <span>自動跳過已完成 AI 解析的頁數</span>
+        </label>
+      </div>
+      <div class="studio-row-inline" style="justify-content:flex-end;">
+        <button class="studio-btn" type="button" data-close-modal="batch-parse-modal">取消</button>
+        <button id="btn-start-batch-parse" class="studio-btn is-primary" type="button">加入背景佇列連續解析</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EPUB / PDF Text Verification & Pre-Select Highlights Modal -->
+  <div id="epub-preselect-modal" class="studio-modal-backdrop" aria-hidden="true">
+    <div class="studio-modal is-wide" role="dialog" aria-label="確認本頁接收原文與預選劃記">
+      <div class="studio-modal-head">
+        <span class="studio-modal-title">確認本頁原文 · 預選標記後送出解析</span>
+        <span id="preselect-folio-code" class="studio-modal-code">VERIFY &amp; MARK</span>
+        <button class="studio-modal-close" type="button" data-close-modal="epub-preselect-modal">×</button>
+      </div>
+      <div class="highlighter-toolbar" style="margin-bottom:8px;">
+        <button id="pre-mode-word" class="hl-tool-btn is-active" type="button"><span class="hl-swatch is-word"></span><span>點詞標詞彙 (黃)</span></button>
+        <button id="pre-mode-sent" class="hl-tool-btn" type="button"><span class="hl-swatch is-sent"></span><span>點句標編註 (青)</span></button>
+        <button id="pre-btn-auto" class="studio-btn is-accent" type="button" style="margin-left:auto;">AI 自動推薦標記</button>
+        <button id="pre-btn-clear" class="studio-btn" type="button">清除標記</button>
+      </div>
+      <div id="preselect-body" class="preselect-modal-text"></div>
+      <div class="studio-row-inline" style="justify-content:space-between;margin-top:10px;">
+        <span id="preselect-count-hint" style="font-size:10px;color:var(--ink-faint);">已接收原文 · 點擊詞句可標記，或直接送出</span>
+        <div class="studio-row-inline">
+          <button class="studio-btn" type="button" data-close-modal="epub-preselect-modal">取消</button>
+          <button id="pre-btn-submit" class="studio-btn is-primary" type="button">送出深度四階段解析</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- STEP 3: Background Pipeline Monitor -->
   <button id="pipeline-monitor-pill" class="pipeline-pill" type="button" aria-label="工作佇列與進度">
     <span class="pipeline-pulse"></span>
     <span id="pipeline-pill-text">AI 作業佇列</span>
     <span id="pipeline-min-count" class="pipeline-min-count">0</span>
+    <span id="pipeline-pill-min-btn" class="pipeline-pill-min-btn" title="縮成最小圓標">—</span>
   </button>
   <aside id="pipeline-monitor-drawer" class="pipeline-drawer" aria-label="AI 工作佇列">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px dashed var(--ink-hairline);padding-bottom:6px;">
@@ -5639,6 +5902,16 @@
       let lockedTrKey = null;
       let bookshelfOpen = false;
       let preferredWingSide = 'left';
+      const activePageFilters = {
+        hearts: true,
+        notes: true,
+        lexicon: true,
+        userNotes: false,
+        bookmarks: true,
+        qa: true,
+        furtherReading: false
+      };
+      window._folioPageFilters = activePageFilters;
 
       const isMobileViewport = () => window.innerWidth <= 720;
 
@@ -5652,10 +5925,14 @@
       }
 
       function contentIdxToSpreadIdx(cIdx) {
+        const found = SPREADS.findIndex((sp, idx) => idx > 0 && (sp.contentIdxL === cIdx || sp.contentIdxR === cIdx));
+        if (found !== -1) return found;
         return fullTransBookMode ? (1 + cIdx) : (1 + Math.floor(cIdx / 2));
       }
 
       function contentIdxToSide(cIdx) {
+        const found = SPREADS.find((sp, idx) => idx > 0 && (sp.contentIdxL === cIdx || sp.contentIdxR === cIdx));
+        if (found) return found.contentIdxL === cIdx ? 'left' : 'right';
         return fullTransBookMode ? 'left' : (cIdx % 2 === 0 ? 'left' : 'right');
       }
 
@@ -5738,9 +6015,14 @@
       // 5. Compute Fixed Book Height & Independent Column Dangling Paper Strips
       function computeBaseBookHeight() {
         const mode = document.documentElement.dataset.bookMode || 'desk';
+        const availW = mode === 'fullscreen'
+          ? window.innerWidth
+          : Math.min(1420, window.innerWidth - (window.innerWidth <= 900 ? 30 : 86));
+        const singlePageW = Math.max(260, availW / 2);
+        const maxProportionalH = Math.round(singlePageW * 1.48);
         bookBaseH = mode === 'fullscreen'
           ? window.innerHeight
-          : Math.min(760, Math.max(520, window.innerHeight - 96));
+          : Math.min(760, maxProportionalH, Math.max(460, window.innerHeight - 96));
         document.documentElement.style.setProperty('--book-base-h', `${bookBaseH}px`);
       }
 
@@ -5892,30 +6174,30 @@
         applyDeskAndWingTransform();
       }
 
-      // Exact crease-aligned Masonry packing so EVERY card stays 100% inside its own accordion leaf
+      // Exact crease-aligned Masonry packing; PDF visual pages always push ALL cards outside the book cover onto side wings
       function layoutIndependentSideWing(surface, isLeftSide) {
         if (!surface || surface.classList.contains('is-trans-only')) return 0;
         clearMarginMasonryStyles(surface);
         if (bookStageEl.classList.contains('filter-hide-notes')) return 0;
 
+        const isPdfVisual = surface.classList.contains('has-pdf-page') && !surface.classList.contains('is-pdf-pure-mode');
         const mc = surface.querySelector('.margin-column');
         if (!mc) return 0;
         const cards = Array.from(mc.querySelectorAll('.annot-item')).filter(c => !c.classList.contains('is-hidden'));
         if (!cards.length) return 0;
 
         const origMarginW = Math.max(124, mc.offsetWidth);
-        const colW = Math.min(182, Math.max(138, origMarginW));
-        const leafPad = 12; // Safe paper margin on BOTH sides of every fold crease & outer edge
-        const colGap = leafPad * 2; // 24px gap = 12px before crease + 12px after crease
+        const colW = Math.min(182, Math.max(146, origMarginW));
+        const leafPad = 12;
+        const colGap = leafPad * 2;
         const rowGap = 14;
 
-        // Measure actual height of each revealed card at colW
         cards.forEach(c => { c.style.width = `${colW}px`; });
         const heights = cards.map(c => Math.max(48, c.offsetHeight));
         const totalNaturalH = heights.reduce((acc, h) => acc + h + rowGap, 0);
 
         const thresholdH = bookBaseH * 0.2;
-        if (totalNaturalH <= thresholdH) {
+        if (!isPdfVisual && totalNaturalH <= thresholdH) {
           cards.forEach(c => { c.style.width = ''; });
           return 0;
         }
@@ -5937,23 +6219,60 @@
           return { placements, maxH: Math.max(...colHeights) - rowGap };
         };
 
-        let chosenCols = 2;
-        let bestPack = packIntoCols(2);
-        for (let tryCols = 2; tryCols <= 5; tryCols++) {
+        const minCols = isPdfVisual ? 1 : 2;
+        let chosenCols = minCols;
+        let bestPack = packIntoCols(minCols);
+        for (let tryCols = minCols; tryCols <= 5; tryCols++) {
           const res = packIntoCols(tryCols);
           chosenCols = tryCols;
           bestPack = res;
           if (res.maxH <= targetMaxH) break;
         }
 
-        // Exact leaf dimensions aligned to Column 0's outer edge inside the page surface
         const surfW = surface.offsetWidth;
         const mcLeft = mc.offsetLeft;
-        const leafCount = Math.max(1, chosenCols - 1);
         const leafW = colW + colGap;
-        const wingPaperW = leafCount * leafW;
 
-        // Place Column 0 flush inside origMarginW; first crease sits 12px outside Column 0
+        if (isPdfVisual) {
+          const leafCount = chosenCols;
+          const wingPaperW = leafCount * leafW;
+          const crease1X = isLeftSide ? 0 : surfW;
+          const wingPaper = surface.querySelector('.col-side-wing-paper');
+          const railPadTop = Math.max(38, 14 + cards.length * 4.5);
+          const railPadBot = Math.max(38, 14 + cards.length * 4.5);
+          const wingTop = Math.max(6, Math.floor(mc.offsetTop - railPadTop));
+          const wingH = Math.max(bookBaseH - wingTop - 12, Math.ceil(bestPack.maxH + (mc.offsetTop - wingTop) + railPadBot));
+
+          surface.classList.add('is-side-wing-active');
+          if (wingPaper) {
+            wingPaper.style.top = `${wingTop}px`;
+            wingPaper.style.height = `${wingH}px`;
+            wingPaper.style.width = `${wingPaperW}px`;
+            wingPaper.style.left = isLeftSide ? `${Math.round(-wingPaperW)}px` : `${Math.round(surfW)}px`;
+            wingPaper.style.right = 'auto';
+            wingPaper.innerHTML = Array.from({ length: leafCount }, () => '<div class="col-side-wing-leaf"></div>').join('');
+          }
+
+          mc.classList.add('is-two-col-wing');
+          mc.style.width = `${origMarginW}px`;
+          mc.style.height = `${Math.ceil(bestPack.maxH + 14)}px`;
+
+          bestPack.placements.forEach(p => {
+            const targetSurfX = isLeftSide
+              ? (-leafPad - colW - p.col * leafW)
+              : (surfW + leafPad + p.col * leafW);
+            p.card.style.position = 'absolute';
+            p.card.style.left = `${Math.round(targetSurfX - mcLeft)}px`;
+            p.card.style.top = `${Math.round(p.y)}px`;
+            p.card.style.width = `${colW}px`;
+            p.card.dataset.masonryCol = String(p.col + 1);
+          });
+
+          return wingPaperW;
+        }
+
+        const leafCount = Math.max(1, chosenCols - 1);
+        const wingPaperW = leafCount * leafW;
         const col0OffsetInOrig = isLeftSide ? (origMarginW - colW) : 0;
         const totalMarginW = origMarginW + wingPaperW;
         const crease1X = isLeftSide
@@ -5990,18 +6309,14 @@
           mc.style.marginRight = `-${wingPaperW}px`;
         }
 
-        // Position Col 0 inside origMarginW, and Col 1..N centered cleanly inside each Leaf (12px inside creases & outer edge!)
         bestPack.placements.forEach(p => {
           let x;
           if (isLeftSide) {
-            if (p.col === 0) {
-              x = wingPaperW + col0OffsetInOrig;
-            } else {
-              // Leaf 0..leafCount-1: outer edge of Col 0 in mc is (wingPaperW + col0OffsetInOrig)
-              x = (wingPaperW + col0OffsetInOrig) - p.col * (colW + colGap);
-            }
+            x = p.col === 0
+              ? (wingPaperW + col0OffsetInOrig)
+              : ((wingPaperW + col0OffsetInOrig) - p.col * leafW);
           } else {
-            x = p.col * (colW + colGap);
+            x = p.col * leafW;
           }
           p.card.style.position = 'absolute';
           p.card.style.left = `${Math.round(x)}px`;
@@ -6010,7 +6325,6 @@
           p.card.dataset.masonryCol = String(p.col);
         });
 
-        // Return exact protrusion past the outer edge of the book cover
         return isLeftSide
           ? Math.max(0, Math.round(-(crease1X - wingPaperW)))
           : Math.max(0, Math.round((crease1X + wingPaperW) - surfW));
@@ -6238,12 +6552,14 @@
         // Text Column + its own independent Fold Backdrop
         const textCol = document.createElement('div');
         textCol.className = 'text-column';
+        const headTitle = (isLeft ? sp.titleL : sp.titleR) || '';
+        const headTag = (isLeft ? sp.tagL : sp.tagR) || '';
+        const headHtml = headTitle
+          ? `<div class="chapter-head"><span class="chapter-title">${headTitle}</span><span class="chapter-tag">${headTag}</span></div>`
+          : '';
         textCol.innerHTML = `
           <div class="col-fold-backdrop"></div>
-          <div class="chapter-head">
-            <span class="chapter-title">${isLeft ? sp.titleL : sp.titleR}</span>
-            <span class="chapter-tag">${isLeft ? sp.tagL : sp.tagR}</span>
-          </div>
+          ${headHtml}
           <div class="prose-body">${isLeft ? sp.proseL : sp.proseR}</div>
         `;
 
@@ -6343,7 +6659,9 @@
           aiBtn.textContent = sp.isPdfBook ? 'AI 解析此 PDF 頁（貼上原文塊＋編註）' : 'AI 解析此 EPUB 頁（編註＋翻譯）';
           aiBtn.addEventListener('click', e => {
             e.stopPropagation();
-            if (window.FolioStudio?.enrichExistingPageWithAi) {
+            if (window.FolioStudio?.openPreselectParseModal) {
+              window.FolioStudio.openPreselectParseModal(FolioLibraryState.activeBookId, pCIdx);
+            } else if (window.FolioStudio?.enrichExistingPageWithAi) {
               window.FolioStudio.enrichExistingPageWithAi(FolioLibraryState.activeBookId, pCIdx);
             }
           });
@@ -6610,8 +6928,11 @@
         return Array.from(document.querySelectorAll(`.page-surface[data-spread-idx="${idx}"]`));
       }
 
+      let syncNoteTimerA = null;
+      let syncNoteTimerB = null;
       function syncNoteVisibilityForSpread(idx, animateAnnotKey = null) {
         const st = spreadNoteState[idx];
+        if (!st) return;
         const surfaces = getSurfacePair(idx);
 
         surfaces.forEach(surface => {
@@ -6631,19 +6952,21 @@
         if (idx === currentIdx) {
           stepCounter.textContent = `${st.revealed.size} / ${st.orderedKeys.length}`;
           updateCollapseButtonLabel();
-          updateBookExtensionHeight();
-          rebuildActiveLeaderLines();
-          setTimeout(() => {
+          clearTimeout(syncNoteTimerA);
+          clearTimeout(syncNoteTimerB);
+          requestAnimationFrame(() => {
+            updateBookExtensionHeight();
+            rebuildActiveLeaderLines();
+          });
+          syncNoteTimerA = setTimeout(() => {
             updateBookExtensionHeight();
             rebuildActiveLeaderLines();
             if (magEnabled) refreshMagnifierClone();
-          }, 260);
-          setTimeout(() => {
-            updateBookExtensionHeight();
+          }, 300);
+          syncNoteTimerB = setTimeout(() => {
             rebuildActiveLeaderLines();
-            setTimeout(rebuildActiveLeaderLines, 520);
             if (magEnabled) refreshMagnifierClone();
-          }, 560);
+          }, 650);
         }
       }
 
@@ -6713,10 +7036,17 @@
         const usedYLanes = [];
         const minAllTop = obstacles.length ? Math.min(...obstacles.map(o => o.t)) : 20;
         const maxAllBot = obstacles.length ? Math.max(...obstacles.map(o => o.b)) : 300;
+        const surfRect = surface.getBoundingClientRect();
         const wingEl = surface.querySelector('.col-side-wing-paper');
         const wingRect = (wingEl && surface.classList.contains('is-side-wing-active')) ? wingEl.getBoundingClientRect() : null;
-        const safeRailMinY = wingRect ? (toGY(wingRect.top) + 6) : 8;
-        const safeRailMaxY = wingRect ? (toGY(wingRect.bottom) - 6) : (grid.offsetHeight - 8);
+        const marginFoldEl = surface.querySelector('.margin-column > .col-fold-backdrop.is-needed');
+        const marginFoldRect = marginFoldEl ? marginFoldEl.getBoundingClientRect() : null;
+        const safeRailMinY = wingRect ? (toGY(wingRect.top) + 8) : (toGY(surfRect.top) + 14);
+        const safeRailMaxY = wingRect
+          ? (toGY(wingRect.bottom) - 8)
+          : (marginFoldRect
+              ? (toGY(marginFoldRect.bottom) - 8)
+              : (toGY(surfRect.bottom) - 14));
 
         const isHorizClear = (y, xA, xB, skipKey) => {
           const minX = Math.min(xA, xB) + 1;
@@ -6743,27 +7073,32 @@
         };
 
         const reserveLaneY = (idealY, xA, xB, skipKey) => {
+          const clampSafe = y => Math.max(safeRailMinY, Math.min(safeRailMaxY, y));
           const candidates = [idealY, minAllTop - 10, maxAllBot + 10];
           obstacles.forEach(o => {
             candidates.push(o.t - 7, o.b + 7);
           });
-          const unique = Array.from(new Set(candidates.map(v => Math.round(v))))
+          const validUnique = Array.from(new Set(candidates.map(v => Math.round(v))))
+            .filter(cy => cy >= safeRailMinY && cy <= safeRailMaxY)
             .sort((a, b) => Math.abs(a - idealY) - Math.abs(b - idealY));
 
-          let chosen = unique.find(cy => isHorizClear(cy, xA, xB, skipKey));
-          if (chosen === undefined) chosen = idealY <= (minAllTop + maxAllBot) / 2 ? (minAllTop - 11) : (maxAllBot + 11);
+          let chosen = validUnique.find(cy => isHorizClear(cy, xA, xB, skipKey));
+          if (chosen === undefined) {
+            chosen = clampSafe(idealY <= (minAllTop + maxAllBot) / 2 ? (minAllTop - 10) : (minAllTop - 10 >= safeRailMinY ? minAllTop - 10 : maxAllBot + 10));
+          }
 
           for (let tries = 0; tries < 10; tries++) {
             const clash = usedYLanes.find(u => Math.abs(u.y - chosen) < 4.5 && Math.max(u.xMin, Math.min(xA, xB)) < Math.min(u.xMax, Math.max(xA, xB)));
             if (!clash) break;
-            const nextStep = chosen <= minAllTop - 4 ? chosen - 4.8 : chosen + 4.8;
-            if (nextStep < safeRailMinY) {
-              chosen = maxAllBot + 10;
-            } else {
-              chosen = nextStep;
+            const preferUp = chosen > (safeRailMinY + safeRailMaxY) * 0.5 || chosen + 4.8 > safeRailMaxY;
+            const nextStep = preferUp ? chosen - 4.8 : chosen + 4.8;
+            if (nextStep < safeRailMinY || nextStep > safeRailMaxY) {
+              chosen = clampSafe(preferUp ? safeRailMinY + tries * 3 : safeRailMaxY - tries * 3);
+              break;
             }
+            chosen = nextStep;
           }
-          chosen = Math.max(safeRailMinY, Math.min(safeRailMaxY, chosen));
+          chosen = clampSafe(chosen);
           usedYLanes.push({ y: chosen, xMin: Math.min(xA, xB), xMax: Math.max(xA, xB) });
           return chosen;
         };
@@ -6842,8 +7177,12 @@
           } else {
             // Route via top/bottom clear horizontal rail -> vertical inter-column aisle (0 cards!) -> card side entry
             const aisleIdealX = !isRightPage ? (it.ob.r + 11) : (it.ob.l - 11);
-            const preferTop = (it.ob.t - minAllTop) <= (maxAllBot - it.ob.b);
-            const idealRailY = preferTop ? (minAllTop - 10) : (maxAllBot + 10);
+            const preferTop = (it.ob.t - minAllTop) <= (maxAllBot - it.ob.b) || (maxAllBot + 10 > safeRailMaxY);
+            const topGapIdeal = it.ob.t - 7;
+            const midIdeal = (y1 + sideEntryY) / 2;
+            const idealRailY = isHorizClear(topGapIdeal, midX, aisleIdealX, it.key) && topGapIdeal >= safeRailMinY && topGapIdeal <= safeRailMaxY
+              ? topGapIdeal
+              : (preferTop ? Math.max(safeRailMinY, minAllTop - 10) : Math.min(safeRailMaxY, midIdeal));
             const railY = reserveLaneY(idealRailY, midX, aisleIdealX, it.key);
             const aisleX = reserveAisleX(aisleIdealX, railY, sideEntryY, it.key);
             nodeEndX = sideEntryX;
@@ -6930,53 +7269,156 @@
         return null;
       }
 
-      function renderCrescentStackInner(stack, baseLexKey, activeEntry, allVersions, verIdx) {
-        const etymGrammarHtml = activeEntry.etymGrammar
-          ? `<span class="crescent-etym-detail">${escapeHtml(activeEntry.etymGrammar)}</span>`
-          : '';
-        const srcLink = buildSourceLinkHtml(activeEntry.sources);
+      function isUnverifiedQuote(str) {
+        const s = String(str || '').trim();
+        return !s || /無法確認|不予採錄|查無真實|未找到|NO_VERIFIED/i.test(s);
+      }
 
-        let citeHtml = '';
-        if (activeEntry.citeOrig || activeEntry.citeZh) {
-          citeHtml = `<span class="crescent-cite-box">
-            ${activeEntry.citeOrig ? `<span class="crescent-cite-orig">「${escapeHtml(activeEntry.citeOrig)}」</span>` : ''}
-            ${activeEntry.citeZh ? `<span class="crescent-cite-zh">${escapeHtml(activeEntry.citeZh)}</span>` : ''}
-            ${activeEntry.citeSource ? `<span class="crescent-cite-src">—— ${escapeHtml(activeEntry.citeSource)} ${srcLink}</span>` : srcLink}
-            ${activeEntry.citeContext ? `<span class="crescent-cite-bg">${escapeHtml(activeEntry.citeContext)}</span>` : ''}
-          </span>`;
-        } else {
-          citeHtml = `<span class="crescent-zh">${escapeHtml(activeEntry.zhSent || '')} ${srcLink}</span>`;
+      function verifyAndCleanLexiconEntry(entry, rawSearchText, fallbackWord) {
+        const out = Object.assign({}, entry || {});
+        const norm = s => String(s || '').replace(/[\s\p{P}「」『』《》〈〉（）()\[\]]/gu, '').toLowerCase();
+        const normSearch = norm(rawSearchText);
+
+        const checkQuote = (q) => {
+          if (isUnverifiedQuote(q)) return false;
+          const nq = norm(q);
+          if (nq.length < 4) return false;
+          if (!normSearch) return false;
+          const probeLen = /[\u4e00-\u9fff]/.test(nq) ? Math.min(8, nq.length) : Math.min(14, nq.length);
+          const midStart = Math.max(0, Math.floor((nq.length - probeLen) / 2));
+          return normSearch.includes(nq.slice(0, probeLen)) || normSearch.includes(nq.slice(midStart, midStart + probeLen));
+        };
+
+        if (!checkQuote(out.citeOrig)) {
+          out.citeOrig = '';
+          out.citeZh = '';
+          out.citeSource = '';
+          out.citeContext = '';
         }
+        if (!checkQuote(out.cite2Orig)) {
+          out.cite2Orig = '';
+          out.cite2Zh = '';
+          out.cite2Source = '';
+        }
+        if (isUnverifiedQuote(out.evolutionOrCite2)) out.evolutionOrCite2 = '';
+        if (!String(out.zhWord || out.zhAllMeanings || '').trim()) {
+          out.zhWord = out.enDefZh || fallbackWord || '詞彙解析';
+        }
+        return out;
+      }
 
+      function renderCrescentStackInner(stack, baseLexKey, activeEntry, allVersions, verIdx) {
+        const srcLink = buildSourceLinkHtml(activeEntry.sources);
         const verBar = allVersions.length > 1
           ? `<span class="lex-version-bar">${allVersions.map((_, vi) => `<button type="button" class="lex-ver-pill ${vi === verIdx ? 'is-active' : ''}" data-pick-ver="${vi}">V${vi + 1}</button>`).join('')}</span>`
           : '';
-
         const lexEditHtml = `<span class="crescent-edit-bar">
           <button class="edit-unit-btn" type="button" data-dup-lex="${escapeHtml(baseLexKey)}" data-tip="保留原註並再生成新版"><svg viewBox="0 0 16 16"><rect x="2.5" y="4.5" width="7.5" height="9" rx="1"/><path d="M6 4.5V2.5h7.5v9H12"/></svg></button>
           <button class="edit-unit-btn" type="button" data-renew-lex="${escapeHtml(baseLexKey)}" data-tip="覆蓋重新生成此詞註釋"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.3-3.4"/><polyline points="13 2.5 13 5.5 10 5.5"/></svg></button>
           <button class="edit-unit-btn" type="button" data-del-lex="${escapeHtml(baseLexKey)}" data-tip="刪除此詞標記"><svg viewBox="0 0 16 16"><path d="M3.5 4.5h9M6 4.5V3h4v1.5M5 4.5l.5 8h5l.5-8"/></svg></button>
         </span>`;
-
         const closeAllBtn = `<button class="crescent-close-all-btn" type="button" title="收合整個註釋"><svg viewBox="0 0 12 12"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/></svg></button>`;
         const mkTierCollapse = (t) => `<button class="crescent-tier-collapse" type="button" data-tier-collapse="${t}" title="收回此層"><svg viewBox="0 0 12 12"><polyline points="2.5 7.5 6 4 9.5 7.5"/></svg></button>`;
 
+        const activeBook = FolioLibraryState?.activeBookId ? FolioLibraryState.loadLocalBook(FolioLibraryState.activeBookId) : null;
+        const isZhMode = Boolean(
+          activeEntry.zhAllMeanings ||
+          activeEntry.evolutionOrCite2 ||
+          activeBook?.meta?.language === 'zh' ||
+          /[\u4e00-\u9fff]/.test(activeEntry.surfaceWord || '')
+        );
+
+        const rows = [];
+        if (isZhMode) {
+          const tier1Txt = activeEntry.zhAllMeanings || activeEntry.zhWord || activeEntry.enDefZh || activeEntry.surfaceWord || '語義解析';
+          rows.push({
+            cls: 'row-1',
+            html: `<span class="crescent-tick"></span><span class="crescent-zh-word">${escapeHtml(tier1Txt)}</span>${verBar}${closeAllBtn}${lexEditHtml}`
+          });
+          if (activeEntry.enDef) {
+            rows.push({
+              cls: 'row-2',
+              html: `<span class="crescent-tick"></span><span class="crescent-hand-en">${escapeHtml(activeEntry.enDef)}</span>${mkTierCollapse(rows.length + 1)}${activeEntry.enDefZh ? `<span class="crescent-hand-en-zh">${escapeHtml(activeEntry.enDefZh)}</span>` : ''}`
+            });
+          }
+          if (!isUnverifiedQuote(activeEntry.citeOrig)) {
+            const cite1 = `<span class="crescent-cite-box">
+              <span class="crescent-cite-orig">「${escapeHtml(activeEntry.citeOrig)}」</span>
+              ${activeEntry.citeZh ? `<span class="crescent-cite-zh">${escapeHtml(activeEntry.citeZh)}</span>` : ''}
+              ${activeEntry.citeSource ? `<span class="crescent-cite-src">—— ${escapeHtml(activeEntry.citeSource)} ${srcLink}</span>` : srcLink}
+            </span>`;
+            rows.push({
+              cls: 'row-3',
+              html: `<span class="crescent-tick"></span>${cite1}${mkTierCollapse(rows.length + 1)}`
+            });
+          }
+          if (activeEntry.evolutionOrCite2 && !isUnverifiedQuote(activeEntry.evolutionOrCite2)) {
+            rows.push({
+              cls: 'row-4',
+              html: `<span class="crescent-tick"></span><span class="crescent-etym-detail" style="display:inline;margin-left:0;">${escapeHtml(activeEntry.evolutionOrCite2)}</span>${srcLink}${mkTierCollapse(rows.length + 1)}`
+            });
+          } else if (!isUnverifiedQuote(activeEntry.cite2Orig)) {
+            const cite2 = `<span class="crescent-cite-box">
+              <span class="crescent-cite-orig">「${escapeHtml(activeEntry.cite2Orig)}」</span>
+              ${activeEntry.cite2Zh ? `<span class="crescent-cite-zh">${escapeHtml(activeEntry.cite2Zh)}</span>` : ''}
+              ${activeEntry.cite2Source ? `<span class="crescent-cite-src">—— ${escapeHtml(activeEntry.cite2Source)}</span>` : ''}
+            </span>`;
+            rows.push({
+              cls: 'row-4',
+              html: `<span class="crescent-tick"></span>${cite2}${mkTierCollapse(rows.length + 1)}`
+            });
+          } else if (activeEntry.etymGrammar) {
+            rows.push({
+              cls: 'row-4',
+              html: `<span class="crescent-tick"></span><span class="crescent-etym-detail" style="display:inline;margin-left:0;">${escapeHtml(activeEntry.etymGrammar)}</span>${mkTierCollapse(rows.length + 1)}`
+            });
+          }
+        } else {
+          const tier1Txt = activeEntry.zhWord || activeEntry.enDefZh || activeEntry.surfaceWord || 'Lexicon';
+          rows.push({
+            cls: 'row-1',
+            html: `<span class="crescent-tick"></span><span class="crescent-zh-word">${escapeHtml(tier1Txt)}</span>${verBar}${closeAllBtn}${lexEditHtml}`
+          });
+          if (activeEntry.enDef) {
+            rows.push({
+              cls: 'row-2',
+              html: `<span class="crescent-tick"></span><span class="crescent-hand-en">${escapeHtml(activeEntry.enDef)}</span>${mkTierCollapse(rows.length + 1)}${activeEntry.enDefZh ? `<span class="crescent-hand-en-zh">${escapeHtml(activeEntry.enDefZh)}</span>` : ''}`
+            });
+          }
+          if (activeEntry.etym || activeEntry.etymGrammar) {
+            const etymGrammarHtml = activeEntry.etymGrammar
+              ? `<span class="crescent-etym-detail">${escapeHtml(activeEntry.etymGrammar)}</span>`
+              : '';
+            rows.push({
+              cls: 'row-3',
+              html: `<span class="crescent-tick"></span><span class="crescent-etym">${escapeHtml(activeEntry.etym || '')}</span><span class="crescent-etym-zh">${activeEntry.etymZh ? '· ' + escapeHtml(activeEntry.etymZh) : ''}</span>${mkTierCollapse(rows.length + 1)}${etymGrammarHtml}`
+            });
+          }
+          if (!isUnverifiedQuote(activeEntry.citeOrig)) {
+            const citeHtml = `<span class="crescent-cite-box">
+              <span class="crescent-cite-orig">「${escapeHtml(activeEntry.citeOrig)}」</span>
+              ${activeEntry.citeZh ? `<span class="crescent-cite-zh">${escapeHtml(activeEntry.citeZh)}</span>` : ''}
+              ${activeEntry.citeSource ? `<span class="crescent-cite-src">—— ${escapeHtml(activeEntry.citeSource)} ${srcLink}</span>` : srcLink}
+              ${!isUnverifiedQuote(activeEntry.citeContext) ? `<span class="crescent-cite-bg">${escapeHtml(activeEntry.citeContext)}</span>` : ''}
+            </span>`;
+            rows.push({
+              cls: 'row-4',
+              html: `<span class="crescent-tick"></span>${citeHtml}${mkTierCollapse(rows.length + 1)}`
+            });
+          } else if (activeEntry.zhSent) {
+            rows.push({
+              cls: 'row-4',
+              html: `<span class="crescent-tick"></span><span class="crescent-zh">${escapeHtml(activeEntry.zhSent)} ${srcLink}</span>${mkTierCollapse(rows.length + 1)}`
+            });
+          }
+        }
+
+        stack.dataset.maxTier = String(rows.length);
         stack.innerHTML = `
           <svg class="crescent-arc-svg" viewBox="0 0 22 100" preserveAspectRatio="none" aria-hidden="true">
             <path class="crescent-arc-path" d="M 4 6 Q 20 50 4 94" />
           </svg>
-          <span class="crescent-row row-1" data-tier="1">
-            <span class="crescent-tick"></span><span class="crescent-zh-word">${escapeHtml(activeEntry.zhWord || '')}</span>${verBar}${closeAllBtn}${lexEditHtml}
-          </span>
-          <span class="crescent-row row-2" data-tier="2">
-            <span class="crescent-tick"></span><span class="crescent-hand-en">${escapeHtml(activeEntry.enDef || '')}</span>${mkTierCollapse(2)}${activeEntry.enDefZh ? `<span class="crescent-hand-en-zh">${escapeHtml(activeEntry.enDefZh)}</span>` : ''}
-          </span>
-          <span class="crescent-row row-3" data-tier="3">
-            <span class="crescent-tick"></span><span class="crescent-etym">${escapeHtml(activeEntry.etym || '')}</span><span class="crescent-etym-zh">${activeEntry.etymZh ? '· ' + escapeHtml(activeEntry.etymZh) : ''}</span>${mkTierCollapse(3)}${etymGrammarHtml}
-          </span>
-          <span class="crescent-row row-4" data-tier="4">
-            <span class="crescent-tick"></span>${citeHtml}${mkTierCollapse(4)}
-          </span>
+          ${rows.map((r, i) => `<span class="crescent-row ${r.cls}" data-tier="${i + 1}">${r.html}</span>`).join('')}
         `;
       }
 
@@ -6993,6 +7435,7 @@
         const versions = [entry, ...(Array.isArray(entry.altVersions) ? entry.altVersions : [])];
         let curVer = 0;
         renderCrescentStackInner(stack, baseLexKey, versions[0], versions, 0);
+        well.dataset.maxTier = stack.dataset.maxTier || '4';
         if (typeof contentPIdx === 'number' && contentPIdx >= 0) {
           applySubInteractionsToElement(stack, contentPIdx, 'lexicon', baseLexKey);
         }
@@ -7099,7 +7542,7 @@
         pOrigHtmlMap.set(p, p.innerHTML);
       }
 
-      function rebuildParagraphSplits(p, animateLexUid = null, animateAnnotKey = null) {
+      function rebuildParagraphSplits(p, animateLexUid = null, animateAnnotKey = null, skipLayout = false) {
         ensureParagraphLexUids(p);
         const origHtml = pOrigHtmlMap.get(p);
         const lexMap = pLexMap.get(p) || new Map();
@@ -7131,9 +7574,11 @@
         });
 
         if (triggers.length === 0) {
-          updateBookExtensionHeight();
-          if (surface && !isMobFeed) buildLeaderLinesForSurface(surface);
-          updateCollapseButtonLabel();
+          if (!skipLayout) {
+            updateBookExtensionHeight();
+            if (surface && !isMobFeed) buildLeaderLinesForSurface(surface);
+            updateCollapseButtonLabel();
+          }
           return;
         }
 
@@ -7237,15 +7682,17 @@
           }
         });
 
-        updateCollapseButtonLabel();
-        setTimeout(() => {
-          updateBookExtensionHeight();
-          if (surface && !isMobFeed) buildLeaderLinesForSurface(surface);
-        }, 500);
-        requestAnimationFrame(() => {
-          updateBookExtensionHeight();
-          if (surface && !isMobFeed) buildLeaderLinesForSurface(surface);
-        });
+        if (!skipLayout) {
+          updateCollapseButtonLabel();
+          setTimeout(() => {
+            updateBookExtensionHeight();
+            if (surface && !isMobFeed) buildLeaderLinesForSurface(surface);
+          }, 500);
+          requestAnimationFrame(() => {
+            updateBookExtensionHeight();
+            if (surface && !isMobFeed) buildLeaderLinesForSurface(surface);
+          });
+        }
       }
 
       function handleLexClick(wordEl) {
@@ -7261,15 +7708,16 @@
 
         const lexMap = pLexMap.get(p);
         const curStep = lexMap.get(lexUid) || 0;
+        const existingWell = p.querySelector(`.inline-crescent-well[data-well-for="${lexUid}"]`);
+        const maxTier = Number(existingWell?.dataset.maxTier || 4);
 
-        if (curStep >= 1 && curStep <= 3) {
+        if (curStep >= 1 && curStep < maxTier) {
           const nextStep = curStep + 1;
           lexMap.set(lexUid, nextStep);
           wordEl.setAttribute('data-step', String(nextStep));
           const badge = wordEl.querySelector('.lex-badge');
-          if (badge) badge.textContent = STEP_BADGES[nextStep];
+          if (badge) badge.textContent = STEP_BADGES[nextStep] || String(nextStep);
 
-          const existingWell = p.querySelector(`.inline-crescent-well[data-well-for="${lexUid}"]`);
           if (existingWell) {
             syncWellTierDisplay(existingWell, nextStep, false);
             requestAnimationFrame(() => updateBookExtensionHeight());
@@ -7281,8 +7729,7 @@
           return;
         }
 
-        if (curStep >= 4) {
-          const existingWell = p.querySelector(`.inline-crescent-well[data-well-for="${lexUid}"]`);
+        if (curStep >= maxTier) {
           lexMap.delete(lexUid);
           wordEl.removeAttribute('data-step');
           const badge = wordEl.querySelector('.lex-badge');
@@ -7607,7 +8054,7 @@
         }, { passive: true });
       }
 
-      // 12b. Enlarged Marginalia Card (Click to Zoom, Drag & Resize without Internal Scroll)
+      // 12b. Enlarged Marginalia Card (Click to Zoom, Clean Static Flow without Masonry Offset)
       function openAnnotZoom(card) {
         if (!card) return;
         const srcSurf = card.closest('.page-surface');
@@ -7620,28 +8067,33 @@
 
         const clone = card.cloneNode(true);
         clone.classList.remove('is-hidden', 'is-active', 'is-card-focused');
-        clone.style.marginTop = '0px';
+        clone.removeAttribute('style');
+        clone.style.position = 'static';
+        clone.style.left = 'auto';
+        clone.style.top = 'auto';
+        clone.style.width = '100%';
+        clone.style.height = 'auto';
+        clone.style.margin = '0';
         clone.style.opacity = '1';
         clone.style.transform = 'none';
 
         annotZoomBody.innerHTML = '';
         annotZoomBody.appendChild(clone);
 
-        const r = card.getBoundingClientRect();
         const maxW = Math.min(540, window.innerWidth - 24);
-        const initW = Math.max(Math.min(340, maxW), Math.min(maxW, Math.round(r.width * 1.75)));
+        const initW = Math.max(Math.min(360, maxW), Math.min(maxW, Math.round(window.innerWidth * 0.44)));
         annotZoomSticky.style.width = `${initW}px`;
         annotZoomSticky.style.height = 'auto';
-        annotZoomSticky.style.setProperty('--zoom-note-size', `${Math.max(13, +(initW / 24).toFixed(1))}px`);
+        annotZoomSticky.style.setProperty('--zoom-note-size', `${Math.max(13, +(initW / 26).toFixed(1))}px`);
 
         const left = Math.max(12, Math.min(window.innerWidth - initW - 12, Math.round((window.innerWidth - initW) / 2)));
-        const top = Math.max(58, Math.min(window.innerHeight - 280, Math.round(r.top - 20)));
         annotZoomSticky.style.left = `${left}px`;
-        annotZoomSticky.style.top = `${top}px`;
+        annotZoomSticky.style.top = '64px';
 
         annotZoomSticky.classList.add('is-open');
-        const measuredH = annotZoomSticky.scrollHeight;
-        annotZoomSticky.style.height = `${Math.min(Math.round(window.innerHeight * 0.82), Math.max(220, measuredH + 8))}px`;
+        const measuredH = Math.min(Math.round(window.innerHeight * 0.8), Math.max(220, annotZoomSticky.scrollHeight + 10));
+        annotZoomSticky.style.height = `${measuredH}px`;
+        annotZoomSticky.style.top = `${Math.max(58, Math.round((window.innerHeight - measuredH) / 2))}px`;
       }
 
       function initAnnotZoomInteractions() {
@@ -7870,16 +8322,18 @@
 
         btnCollapseAll.addEventListener('click', () => {
           const st = spreadNoteState[currentIdx];
+          if (!st) return;
           const anyOpen = st.revealed.size > 0 || hasAnyOpenInlineInSpread(currentIdx);
 
           if (anyOpen) {
             st.revealed.clear();
             getSurfacePair(currentIdx).forEach(surface => {
+              if (surface.closest('.mobile-scroll-feed')) return;
               surface.querySelectorAll('.prose-body p').forEach(p => {
                 const lexMap = pLexMap.get(p);
                 if (lexMap && lexMap.size > 0) {
                   lexMap.clear();
-                  rebuildParagraphSplits(p, null);
+                  rebuildParagraphSplits(p, null, null, true);
                 }
               });
             });
@@ -7964,11 +8418,23 @@
           goToMobilePage(currentMobilePage, false);
         });
 
-        document.addEventListener('keydown', e => {
+        document.querySelectorAll('input[type="range"]').forEach(rng => {
+          rng.addEventListener('change', () => rng.blur());
+          rng.addEventListener('pointerup', () => rng.blur());
+        });
+
+        window.addEventListener('keydown', e => {
           if (bookshelfOpen && e.key === 'Escape') {
             toggleBookshelf(false);
             return;
           }
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          if (bookshelfOpen || coverShowcaseOpen) return;
+          if (document.querySelector('.studio-modal-backdrop.is-open')) return;
+          const activeEl = document.activeElement;
+          if (activeEl && activeEl.matches('input:not([type="range"]), textarea, select, [contenteditable="true"]')) return;
+          if (activeEl && activeEl.matches('input[type="range"]')) activeEl.blur();
+          e.preventDefault();
           if (isMobileViewport()) {
             if (e.key === 'ArrowRight' && currentMobilePage < N * 2 - 1) goToMobilePage(currentMobilePage + 1);
             if (e.key === 'ArrowLeft' && currentMobilePage > 0) goToMobilePage(currentMobilePage - 1);
@@ -7976,7 +8442,7 @@
           }
           if (e.key === 'ArrowRight' && currentIdx < N - 1) goToSpread(currentIdx + 1);
           if (e.key === 'ArrowLeft' && currentIdx > 0) goToSpread(currentIdx - 1);
-        });
+        }, { capture: true });
       }
 
       // 14. Monochrome Charcoal / Off-White Floating Drawers + Touch Edge-Swipe & Tablet Blank-Area Dismiss
@@ -9022,9 +9488,9 @@
         setPasscode(v) { localStorage.setItem(LS_KEYS.GAS_PASS, v || ''); },
         getModel() {
           const saved = localStorage.getItem(LS_KEYS.MODEL);
-          return (!saved || saved === 'gemini-3.8-flash') ? 'gemini-4-hydrogen' : saved;
+          return (!saved || /3\.8-flash|4-hydrogen|4-carbon|helium|3\.6-flash|3\.5-flash|nano|banana/i.test(saved)) ? 'gemini-2.5-flash' : saved;
         },
-        setModel(v) { localStorage.setItem(LS_KEYS.MODEL, v || 'gemini-4-hydrogen'); },
+        setModel(v) { localStorage.setItem(LS_KEYS.MODEL, v || 'gemini-2.5-flash'); },
         getBackupScans() { return localStorage.getItem(LS_KEYS.BACKUP_SCANS) === 'true'; },
         setBackupScans(b) { localStorage.setItem(LS_KEYS.BACKUP_SCANS, String(Boolean(b))); },
         getKeys() {
@@ -10009,7 +10475,13 @@
       const pipeJobList = document.getElementById('pipeline-job-list');
       const expandedJobIds = new Set();
 
-      pipePill.addEventListener('click', () => {
+      pipePill.addEventListener('click', e => {
+        if (e.target.closest('#pipeline-pill-min-btn')) {
+          e.stopPropagation();
+          pipeDrawer.classList.remove('is-open');
+          pipePill.classList.add('is-minimized');
+          return;
+        }
         if (pipePill.classList.contains('is-minimized')) {
           pipePill.classList.remove('is-minimized');
           pipeDrawer.classList.add('is-open');
@@ -10126,47 +10598,42 @@
               discoveredModelsCache = (d.models || [])
                 .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
                 .map(m => (m.name || '').replace(/^models\//, ''))
-                .filter(id => /(flash|pro|helium|hydrogen|carbon)/i.test(id) && !/(tts|live|audio|image|embedding|aqa|omni|2\.0|1\.5)/i.test(id));
+                .filter(id => /(flash|pro)/i.test(id) && !/(tts|live|audio|image|embedding|aqa|omni|nano|banana|imagen|veo|robotics|computer-use|deep-research|gemma|learnlm|2\.0|1\.5)/i.test(id));
             }
           } catch (_) {}
         }
 
         const now = Date.now();
         const scoreModel = (id) => {
-          if (deadModelsSet.has(id)) return -999;
+          if (deadModelsSet.has(id) || /nano|banana|image|gemma/i.test(id)) return -999;
           const penUntil = modelPenaltyMap.get(id) || 0;
           if (penUntil > now) return -100;
           if (deepMode) {
-            if (/2\.5-pro|3-pro|4-carbon/i.test(id)) return 130;
-            if (/2\.5-flash(?!.*lite)|3-flash|4-hydrogen|3\.6-flash|3\.8-flash/i.test(id)) return 115;
+            if (/^gemini-2\.5-pro/i.test(id)) return 130;
+            if (/^gemini-2\.5-flash(?!.*lite)|^gemini-3-flash/i.test(id)) return 118;
             if (id === primary) return 105;
             if (/lite/i.test(id)) return 35;
             return 60;
           }
           if (id === lastOk) return 120;
-          if (id === primary) return 92;
-          if (/3-flash-preview|3\.1-flash-lite|3\.5-flash-lite/i.test(id)) return 90;
-          if (/4-hydrogen|helium/i.test(id)) return 85;
-          if (/3\.6-flash|3\.5-flash|3\.7-flash|3\.8-flash/i.test(id)) return 78;
-          if (/pro|carbon/i.test(id)) return 30;
-          if (/flash-lite-latest/i.test(id)) return 40;
-          if (/flash-latest/i.test(id)) return 30;
-          return 20;
+          if (id === primary) return 96;
+          if (/^gemini-2\.5-flash(?!.*lite)/i.test(id)) return 94;
+          if (/^gemini-3-flash|^gemini-3\.1-flash-lite/i.test(id)) return 90;
+          if (/^gemini-2\.5-flash-lite/i.test(id)) return 82;
+          if (/pro/i.test(id)) return 45;
+          return 25;
         };
 
         const pool = discoveredModelsCache && discoveredModelsCache.length
-          ? [lastOk, ...discoveredModelsCache].filter(Boolean)
+          ? [lastOk, primary, ...discoveredModelsCache].filter(Boolean)
           : [
               lastOk,
               primary,
-              'gemini-2.5-pro',
               'gemini-2.5-flash',
+              'gemini-2.5-pro',
               'gemini-3-flash-preview',
-              'gemini-4-hydrogen',
-              'gemini-helium',
-              'gemini-3.6-flash',
-              'gemini-3.5-flash-lite',
-              'gemini-flash-lite-latest'
+              'gemini-2.5-flash-lite',
+              'gemini-3.1-flash-lite-preview'
             ].filter(Boolean);
 
         return Array.from(new Set(pool))
@@ -10414,6 +10881,51 @@
         };
       }
 
+      function splitLongPairedTokens(proseTokens, transTokens) {
+        const pIn = Array.isArray(proseTokens) ? proseTokens : [];
+        const tMap = new Map((Array.isArray(transTokens) ? transTokens : []).map(t => [t.id, t]));
+        const pOut = [];
+        const tOut = [];
+        const splitSentences = (str) => {
+          const s = String(str || '').trim();
+          if (!s) return [];
+          const parts = s.match(/[^.!?。！？；;\n]+[.!?。！？；;\n]*["”’）)]?/g);
+          return (parts && parts.length > 1) ? parts.map(x => x.trim()).filter(Boolean) : [s];
+        };
+        pIn.forEach(tok => {
+          const tTok = tMap.get(tok.id);
+          const pParts = tok.isVerse ? [tok.text] : splitSentences(tok.text);
+          if (pParts.length <= 1) {
+            pOut.push(tok);
+            if (tTok) tOut.push(tTok);
+            return;
+          }
+          const tParts = tTok ? splitSentences(tTok.text) : [];
+          if (tTok && tParts.length === pParts.length) {
+            pParts.forEach((pp, i) => {
+              const sid = `${tok.id}_s${i}`;
+              pOut.push(Object.assign({}, tok, { id: sid, text: pp, paragraphEnd: i === pParts.length - 1 ? Boolean(tok.paragraphEnd) : false }));
+              tOut.push(Object.assign({}, tTok, { id: sid, text: tParts[i], paragraphEnd: i === pParts.length - 1 ? Boolean(tTok.paragraphEnd) : false }));
+            });
+          } else {
+            // Keep sub-sentences fine-grained; map translation onto paired span IDs or proportional chunks
+            pParts.forEach((pp, i) => {
+              const sid = `${tok.id}_s${i}`;
+              pOut.push(Object.assign({}, tok, { id: sid, text: pp, paragraphEnd: i === pParts.length - 1 ? Boolean(tok.paragraphEnd) : false }));
+              if (tTok) {
+                const startIdx = Math.floor((i / pParts.length) * Math.max(1, tParts.length));
+                const endIdx = Math.max(startIdx + 1, Math.floor(((i + 1) / pParts.length) * Math.max(1, tParts.length)));
+                const tChunk = tParts.slice(startIdx, endIdx).join(' ') || (i === 0 ? tTok.text : '');
+                if (tChunk) {
+                  tOut.push(Object.assign({}, tTok, { id: sid, text: tChunk, paragraphEnd: i === pParts.length - 1 ? Boolean(tTok.paragraphEnd) : false }));
+                }
+              }
+            });
+          }
+        });
+        return { proseTokens: pOut, transTokens: tOut };
+      }
+
       function compileInteractiveProseHtml(proseTokens, lexiconObj, noteAnchors) {
         const lexKeys = Object.keys(lexiconObj || {});
         let lexOccCounter = 0;
@@ -10450,6 +10962,7 @@
 
         const paragraphs = [];
         let cur = [];
+        let rawPlain = '';
         let curMeta = { align: 'justify', isVerse: false, isSubheading: false };
         (proseTokens || []).forEach((tok, idx) => {
           if (cur.length === 0) {
@@ -10458,17 +10971,21 @@
               isVerse: Boolean(tok.isVerse),
               isSubheading: Boolean(tok.isSubheading)
             };
+            rawPlain = '';
           }
           cur.push(tokHtml[idx]);
+          rawPlain += tok.text || '';
           if (tok.paragraphEnd || idx === proseTokens.length - 1) {
             const classes = [];
+            const isCjk = /[\u4e00-\u9fff]{3,}/.test(rawPlain);
+            if (isCjk) classes.push('is-cjk');
             if (curMeta.align === 'center') classes.push('align-center');
             else if (curMeta.align === 'right') classes.push('align-right');
             else if (curMeta.align === 'left') classes.push('align-left');
             if (curMeta.isVerse) classes.push('is-verse');
             if (curMeta.isSubheading) classes.push('is-heading-line');
             const clsAttr = classes.length ? ` class="${classes.join(' ')}"` : '';
-            const joiner = curMeta.isVerse ? '<br />' : ' ';
+            const joiner = curMeta.isVerse ? '<br />' : (isCjk ? '' : ' ');
             paragraphs.push(`<p${clsAttr}>${cur.join(joiner)}</p>`);
             cur = [];
           }
@@ -10481,21 +10998,22 @@
         let w = 0;
         for (let i = 0; i < s.length; i++) {
           const code = s.charCodeAt(i);
-          w += code > 0x2E80 ? 2.1 : 1.0;
+          w += code > 0x2E80 ? 2.15 : 1.0;
           if (code === 10) w += 26;
         }
-        if (tok?.paragraphEnd) w += 70;
+        if (tok?.paragraphEnd) w += 64;
         return w;
       }
 
       function paginateStage1Tokens(proseTokens, transTokens) {
-        const pList = Array.isArray(proseTokens) ? proseTokens : [];
-        const tMap = new Map((Array.isArray(transTokens) ? transTokens : []).map(t => [t.id, t]));
+        const paired = splitLongPairedTokens(proseTokens, transTokens);
+        const pList = paired.proseTokens;
+        const tMap = new Map(paired.transTokens.map(t => [t.id, t]));
         if (!pList.length) return [{ proseTokens: [], transTokens: [] }];
 
         const totalWeight = pList.reduce((acc, t) => acc + estimateTokenWeight(t), 0);
-        const TARGET_CAPACITY = 920;
-        if (totalWeight <= 1180) {
+        const TARGET_CAPACITY = 660;
+        if (totalWeight <= 780) {
           return [{
             proseTokens: pList,
             transTokens: pList.map(t => tMap.get(t.id)).filter(Boolean)
@@ -10512,10 +11030,11 @@
           curWeight += estimateTokenWeight(tok);
 
           const remainingWeight = pList.slice(i + 1).reduce((a, t) => a + estimateTokenWeight(t), 0);
-          const isSentenceEnd = /[.!?。！？]["”’）)]?$/.test((tok.text || '').trim());
+          const isSentenceEnd = /[.!?。！？；;]["”’）)]?$/.test((tok.text || '').trim());
           const shouldSplit =
-            (tok.paragraphEnd && curWeight >= 720 && remainingWeight >= 240) ||
-            (!tok.paragraphEnd && isSentenceEnd && curWeight >= TARGET_CAPACITY && remainingWeight >= 280);
+            (tok.paragraphEnd && curWeight >= 540 && remainingWeight >= 140) ||
+            (isSentenceEnd && curWeight >= TARGET_CAPACITY && remainingWeight >= 150) ||
+            (curWeight >= 760 && remainingWeight >= 140);
 
           if (shouldSplit) {
             if (!curTokens[curTokens.length - 1].paragraphEnd) {
@@ -10663,14 +11182,14 @@
   "proseTokens": [
     {
       "id": "t1",
-      "text": "原文詞組或詩行（若為詩歌或分行排版，請保留 \\n 換行符號）",
+      "text": "精細切分為「單句或短子句」（約 8~20 字為一個 token，嚴禁將整個段落塞成同一個 id；若為詩歌或分行排版則保留 \\n 換行符號）",
       "align": "justify|left|center|right",
       "isVerse": false,
       "isSubheading": false,
       "paragraphEnd": false
     }
   ],
-  "transTokens": ${needTranslation ? `[{"id":"t1","text":"對應 t1 的精確${targetTransLang}翻譯","paragraphEnd":false}]` : '[]'}
+  "transTokens": ${needTranslation ? `[{"id":"t1","text":"嚴格一對一對應 t1 短句的精確${targetTransLang}翻譯","paragraphEnd":false}]` : '[]'}
 }`;
 
         const imgs = job.hasHighlights ? [job.cleanBase64, job.annotatedBase64] : [job.cleanBase64];
@@ -10693,6 +11212,8 @@
         }
 
         const scannedFullText = s1.proseTokens.map(t => t.text).join(' ');
+        const isChineseEffective = isChinese || /[\u4e00-\u9fff]{10,}/.test(scannedFullText);
+        if (isChineseEffective && meta.language !== 'zh') meta.language = 'zh';
         appendPreview(`【Stage 1 轉錄原文】\n${scannedFullText.slice(0, 320)}${scannedFullText.length > 320 ? '...' : ''}`);
 
         // Check for duplicate page content against existing pages
@@ -10758,7 +11279,7 @@ ${chunkProse}
 讀者黃筆劃記單字：${JSON.stringify(s1.highlightedWords || [])}
 讀者青筆劃記句段：${JSON.stringify(s1.highlightedSentences || [])}
 
-請先「分類篩選」本頁值得建構四階註釋的單字（含黃筆劃記單字與關鍵難詞，共 3~6 個）與 1~2 條關鍵句構解析標的（暫不寫釋義與引文）。
+請先「分類篩選」本頁值得建構四階註釋的單字（必須 **100% 完整納入** 讀者黃筆劃記的所有單字，不得遺漏任何一個；若黃筆劃記較少則再補選至總數 4~6 個）與 1~3 條關鍵句構解析標的。
 嚴格回傳單一 JSON：
 {
   "lexiconTargets": [
@@ -10769,8 +11290,17 @@ ${chunkProse}
   ]
 }`;
           const s2a = await callGeminiResilient(stage2aPrompt, [], 0.15, { deepMode: isDeep });
-          const lexTargets = Array.isArray(s2a.lexiconTargets) ? s2a.lexiconTargets.slice(0, 6) : [];
-          const gramTargets = Array.isArray(s2a.grammarTargets) ? s2a.grammarTargets.slice(0, 2) : [];
+          const rawLexTargets = Array.isArray(s2a.lexiconTargets) ? s2a.lexiconTargets : [];
+          // Force-include ALL yellow-highlighted words so heavy highlighting is never silently truncated
+          (s1.highlightedWords || []).forEach((hw, hi) => {
+            const cleanHw = String(hw || '').trim();
+            if (!cleanHw) return;
+            if (!rawLexTargets.some(t => String(t.surfaceWord || '').toLowerCase() === cleanHw.toLowerCase())) {
+              rawLexTargets.push({ key: `hw${hi}`, surfaceWord: cleanHw });
+            }
+          });
+          const lexTargets = rawLexTargets;
+          const gramTargets = Array.isArray(s2a.grammarTargets) ? s2a.grammarTargets.slice(0, 3) : [];
 
           // ---------------- STAGE 2b: Per-Word Independent Verbatim Research ----------------
           const lexiconMap = {};
@@ -10781,59 +11311,71 @@ ${chunkProse}
               progressPct: 30 + prefixProgress + Math.round(((wIdx + 1) / Math.max(1, lexTargets.length)) * 14)
             });
 
-            const verbatimSearchPrompt = `【任務目標】
-針對目標單字「${target.surfaceWord}」（語言：${meta.language}；目前出現在《${meta.title}》語境中，但**嚴禁引用《${meta.title}》本身或本頁句子**），請為我尋找一個 100% 真實存在於經典文學、歷史文獻或權威詞典（如 Project Gutenberg、Wikiquote、OED 或權威文學資料庫）中的原句作為例句。
+            const wordIsZh = isChineseEffective || /[\u4e00-\u9fff]/.test(target.surfaceWord);
+            const verbatimSearchPrompt = wordIsZh
+              ? `【嚴格原典檢索】
+請在教育部《重編國語辭典修訂本》(dict.revised.moe.edu.tw)、《漢典》(zdic.net)、維基文庫 (zh.wikisource.org) 或《中國哲學書電子化計劃》(ctext.org) 中，查詢中文詞彙「${target.surfaceWord}」（排除《${meta.title}》本身）：
+1. 完整詞義與歷代語義演變。
+2. 只有在搜尋結果中「真的出現完整逐字古籍或民國前名著原句（西元 2000 年前）」時，才原封不動抄錄該原句與出處作者；若搜尋結果沒有逐字書證，請明確寫 NO_VERIFIED_QUOTE，嚴禁自行湊句或編造作者書名！
+3. 忽略任何無關的現代政府規範、工程條文或技術文件。`
+              : `【任務目標】
+針對目標單字「${target.surfaceWord}」（語言：${meta.language}；排除《${meta.title}》本身），請檢索 Project Gutenberg、Wikiquote 或權威詞典中的 100% 逐字原句用例與精確出處（作者、書名、年份、章節）；若搜尋結果未出現完整逐字原句，請寫 NO_VERIFIED_QUOTE，嚴禁自行編造！`;
 
-【嚴格執行程序】
-1. 必須先檢索：務必使用搜尋工具查證「${target.surfaceWord}」的真實用例與字源，切勿僅憑記憶生成。
-2. 逐字照抄（Verbatim）：引用的原文句子必須與原作一字不差（包含標點符號），嚴禁自行改寫、刪減或拼湊不同段落；若原句過長，僅可使用刪節號 ... 省略中間部分。
-3. 允許詞形變化：若找不到完全相同拼法，可用其詞根或時態變化（如原型、過去式、分詞），但引文中必須如實呈現原作拼法。
-4. 提供精確座標：出處必須包含「作者、作品名稱、出版年份」，並盡可能附上具體章節、卷數或篇名（例如 Chapter 3 或 Book IV）。
-5. 寧缺勿濫原則：如果經過搜尋後，無法確認該引文是否為百分之百的原作原句，請直接回覆「無法確認真實原句」，嚴禁為了滿足格式而自行編造類似古典風格的句子。
-
-請按以下項目列出查證結果（不可編造）：
-- 目標單字：[實際出現在引文中的詞形]
-- 真實原句：「[一字不差的原文原句，或直接寫：無法確認真實原句]」
-- 精確出處：《作品》, 作者, 年份 — 具體章節/篇名
-- 語境與詞源重點：[該原作中的情境與字源]`;
-
-            const formatSingleWordPrompt = (verifiedFacts) => `書籍：《${meta.title}》（作者：${meta.author}，語言：${meta.language}）。
+            const formatSingleWordPrompt = (verifiedFacts) => wordIsZh
+              ? `書籍：《${meta.title}》（作者：${meta.author}）。
+本頁語境："""${chunkProse.slice(0, 600)}"""
+專注詞彙：「${target.surfaceWord}」
+${verifiedFacts ? `\n【檢索實查結果】:\n${verifiedFacts}\n` : ''}
+【反胡謅鐵律】：citeOrig / cite2Orig 必須「一字不差地照抄上方檢索實查結果中確實出現的原句」（僅限漢文化至西元 2000 年前）。若實查結果寫 NO_VERIFIED_QUOTE 或未包含完整逐字原句，citeOrig / citeZh / citeSource 必須全部填空字串 ""，絕對不可憑印象編造古詩文或作家作品！
+嚴格回傳 JSON：
+{
+  "zhAllMeanings": "1. 漢字語意解說（完整條列此詞的所有詞義，30-75字）",
+  "enDef": "2. 英文對應字詞（可多個）與簡明英文解說",
+  "enDefZh": "上述英文解說之繁體中文翻譯",
+  "citeOrig": "3. 僅從上方實查結果逐字照抄之典故1原句，否則留空字串\"\"",
+  "citeZh": "典故1簡單白話文翻譯（無原句則留空\"\"）",
+  "citeSource": "典故1出處與作者（無原句則留空\"\"）",
+  "evolutionOrCite2": "4. 此詞語的歷代語義流變或語用源流簡史（實事求是，不可編造書證，40-85字）",
+  "cite2Orig": "若另有一筆上方實查結果逐字照抄之典故2原句才填，否則留空\"\"",
+  "cite2Zh": "典故2翻譯（無則留空\"\"）",
+  "cite2Source": "典故2出處與作者（無則留空\"\"）"
+}`
+              : `書籍：《${meta.title}》（作者：${meta.author}，語言：${meta.language}）。
 本頁語境片段："""${chunkProse.slice(0, 600)}"""
 目前專注單字：「${target.surfaceWord}」
-${verifiedFacts ? `\n【檢索核對結果（必須 100% 依此核對，禁止加入未在檢索結果中確認之原句）】:\n${verifiedFacts}\n` : ''}
-請整理「${target.surfaceWord}」的四階學術詞彙註釋（冷靜節制、具博物館冷幽默但不浮誇）。
-【鐵律】：
-- citeOrig 必須逐字照抄檢索確認之真實原句（嚴禁引用《${meta.title}》）；若檢索結果寫「無法確認真實原句」或無把握確認一字不差，citeOrig 請務必填「無法確認真實原句」，citeZh 填「」，citeSource 填「」，citeContext 填「經檢索未確認百分百逐字吻合之外部典籍原句，依寧缺勿濫原則不予採錄。」。
-- etymGrammar 須講清字根拆分、詞性演變及本句文法功能（35-65字繁中）。
-
+${verifiedFacts ? `\n【檢索核對結果】:\n${verifiedFacts}\n` : ''}
+【反胡謅鐵律】：citeOrig 必須照抄上方檢索結果中確實存在的外部典籍原句；若無完整逐字原句請直接填空字串 ""，嚴禁自創句子或寫「無法確認」等字樣。
 嚴格回傳單一 JSON 物件：
 {
   "zhWord": "精確繁中詞義（3-8字）",
-  "enDef": "${isChinese ? '字義本源或精簡英文對譯（1句）' : 'Concise exact English gloss (1 sentence)'}",
+  "enDef": "Concise exact English gloss (1 sentence)",
   "enDefZh": "上述 enDef 之完整繁體中文翻譯（1句）",
   "etym": "詞根與詞源路徑（如 PIE *bhleg- -> Lat. -> O.Fr.）",
   "etymZh": "詞性與語源簡標",
   "etymGrammar": "具體拆解詞綴結構、字義轉折與本句文法作用（35-65字繁中）",
-  "citeOrig": "一字不差之外部真實原句，或「無法確認真實原句」",
-  "citeZh": "上述原句之信達雅繁體中文翻譯（若無法確認則留空字串）",
-  "citeSource": "《作品中譯》(原名), 作者, 年份 — 具體章節/篇名（若無法確認則留空字串）",
-  "citeContext": "簡述此引文在原作中的情境及作者選詞緣由（30-55字繁中）"
+  "citeOrig": "上方檢索確認之逐字外部原句，或直接留空字串\"\"",
+  "citeZh": "上述原句之繁體中文翻譯（無原句則留空\"\"）",
+  "citeSource": "《作品中譯》(原名), 作者, 年份（無原句則留空\"\"）",
+  "citeContext": "簡述此引文背景（無則留空\"\"）"
 }`;
 
             let wordData;
             let wordSources = [];
+            let rawSearch = '';
             if (isDeep || (s1.highlightedWords || []).some(hw => hw.toLowerCase().includes(target.surfaceWord.toLowerCase()))) {
               const gRes = await callGeminiGrounded(verbatimSearchPrompt, formatSingleWordPrompt, 0.15, { deepMode: isDeep });
               wordData = gRes.data;
               wordSources = gRes.sources || [];
+              rawSearch = gRes.rawSearchText || '';
             } else {
               wordData = await callGeminiResilient(formatSingleWordPrompt(''), [], 0.15, { deepMode: false });
             }
 
             const cleanKey = `p${pageIndex}_` + String(target.key || ('w' + wIdx)).replace(/[^a-zA-Z0-9_]/g, '');
-            lexiconMap[cleanKey] = {
+            lexiconMap[cleanKey] = verifyAndCleanLexiconEntry({
               surfaceWord: target.surfaceWord,
-              zhWord: wordData.zhWord || '',
+              zhWord: wordData.zhWord || wordData.zhAllMeanings || '',
+              zhAllMeanings: wordData.zhAllMeanings || '',
               enDef: wordData.enDef || '',
               enDefZh: wordData.enDefZh || '',
               etym: wordData.etym || '',
@@ -10843,8 +11385,12 @@ ${verifiedFacts ? `\n【檢索核對結果（必須 100% 依此核對，禁止�
               citeZh: wordData.citeZh || '',
               citeSource: wordData.citeSource || '',
               citeContext: wordData.citeContext || '',
+              evolutionOrCite2: wordData.evolutionOrCite2 || '',
+              cite2Orig: wordData.cite2Orig || '',
+              cite2Zh: wordData.cite2Zh || '',
+              cite2Source: wordData.cite2Source || '',
               sources: wordSources
-            };
+            }, rawSearch, target.surfaceWord);
           };
 
           if (isDeep) {
@@ -10881,11 +11427,12 @@ ${verifiedFacts ? `\n【檢索核對結果（必須 100% 依此核對，禁止�
 """
 ${chunkProse}
 """
-請擔任謹嚴的博物學家與跨學科檔案編輯，規劃 3 則最精采的知識考古提案（其中至少 1~2 則善用「地理路徑圖、心智圖、點狀座標圖、時間軸或真實歷史／科學統計長條圖」）：
-【嚴謹學術與真實性原則】：
-1. **節制而精準的博物學筆調**：帶有一絲克制的冷靜機智，但**嚴禁過度戲劇化敘事與無根據的心理揣測**。
-2. **科學與史實嚴格校核**：凡涉及物理、化學、生物定律或歷史事件，必須正確符合該法則的成立條件、定義與真實年代；嚴禁拼湊偽科學關聯或錯誤引用定理；嚴禁編造「關聯度 85%」這類假數據；嚴禁出現「瑞士排版」「HUD」「版型」等設計術語。
-3. **跨學科實證聯想與作者時代脈絡**：連結真實的物質史、科學史、作者生平史實或歷史社會環境；寧缺勿濫，若某事實無法確定便不寫。
+讀者青筆劃記句段：${JSON.stringify(s1.highlightedSentences || [])}
+請擔任謹嚴的知識與人文編輯，規劃編註提案：
+【重要規則】：
+1. **不可忽略任何讀者劃記**：每一條「青筆劃記句段」都必須分別對應 1 則獨立編註提案；若青筆劃記不足 3 則，再補充精采考據至至少 3 則。
+2. **嚴格緊扣本書時代與文史背景**：《${meta.title}》（${meta.author}），嚴禁離題聯想無關的現代工程規範、軟體標準或政府技術文件（例如看到「惠安館」必須考據北京城南會館史實，不可跑偏至任何現代檔案館技術規範）。
+3. **節制精準**：嚴禁過度戲劇化揣測與錯誤科學類比，嚴禁「瑞士排版」「HUD」「版型」等字眼。
 
 嚴格回傳 JSON：
 {
@@ -10896,7 +11443,7 @@ ${chunkProse}
       "category": "allusion|nuance|association|author_era|further_reading",
       "preferredType": "classical|hud|swiss",
       "diagramKind": "none|map|mindmap|dotplot|timeline|schematic|historical_data",
-      "topic": "具體跨域考古主題",
+      "topic": "緊扣《${meta.title}》語境的具體人文或科學考古主題",
       "verifiedFactSeed": "將查證之真實年份、地理座標、科學定義或作者生平史實"
     }
   ],
@@ -10906,7 +11453,7 @@ ${chunkProse}
 }`;
 
           const s3a = await callGeminiResilient(stage3aPrompt, [], 0.28, { deepMode: isDeep });
-          const proposals = Array.isArray(s3a.proposals) ? s3a.proposals.slice(0, 3) : [];
+          const proposals = Array.isArray(s3a.proposals) ? s3a.proposals : [];
 
           // ---------------- STAGE 3b (Grounded Research + Fact-Audit + Conditional Visual) ----------------
           const compiledNotes = [];
@@ -10942,8 +11489,8 @@ ${chunkProse}
                 progressPct: Math.min(86, 56 + prefixProgress + Math.round((i / Math.max(1, proposals.length)) * 22))
               });
               const gRes = await callGeminiGrounded(
-                `針對書籍《${meta.title}》（${meta.author}）與主題「${prop.topic}」，請使用 Google 搜尋嚴格查證：\n1. 真實歷史年份、前後關鍵事件與作者生平史料；\n2. 若涉及物理、化學、生物或經濟學法則，查證其準確學名、公式條件與真實數據（禁止類比錯誤或猜測）。`,
-                (facts) => `${textPassPrompt}\n\n【Google 實查核對資料（凡不在資料中且無把握的數字與細節嚴禁臆測寫入）】:\n${facts || ''}`,
+                `針對書籍《${meta.title}》（${meta.author}，背景：${meta.bookIntro || ''}）與書中原文片段「${prop.anchorPhrase || ''}」、主題「${prop.topic}」，請在《${meta.title}》對應的歷史文化與科學脈絡下查證真實史實與定義；若搜尋出現無關之現代工程標準、公文或檔案技術規範，請務必忽略排除：`,
+                (facts) => `${textPassPrompt}\n\n【Google 實查核對資料（若與《${meta.title}》語境明顯無關則捨棄不採，嚴禁寫入無佐證臆測）】:\n${facts || ''}`,
                 0.2,
                 { deepMode: true }
               );
@@ -11314,12 +11861,29 @@ ${textRes.body || ''}
               const cloudTs = new Date(res.book.meta.updatedAt || 0).getTime();
               const localTs = new Date(bookObj?.meta?.updatedAt || 0).getTime();
               if (!bookObj || cloudTs >= localTs) {
+                if (bookObj && Array.isArray(bookObj.pages)) {
+                  (res.book.pages || []).forEach((cp, idx) => {
+                    const lp = bookObj.pages[idx];
+                    if (lp && Array.isArray(lp.pdfBlocks) && lp.pdfBlocks.length && (!Array.isArray(cp.pdfBlocks) || !cp.pdfBlocks.length)) {
+                      cp.pdfBlocks = lp.pdfBlocks;
+                      cp.proseHtml = lp.proseHtml || cp.proseHtml;
+                      cp.translationHtml = lp.translationHtml || cp.translationHtml;
+                      cp.notes = (Array.isArray(cp.notes) && cp.notes.length) ? cp.notes : (lp.notes || []);
+                      cp.lexicon = Object.keys(cp.lexicon || {}).length ? cp.lexicon : (lp.lexicon || {});
+                    }
+                  });
+                }
                 bookObj = res.book;
               }
             }
           } catch (_) {}
         }
         if (!bookObj || !bookObj.meta) throw new Error('無法讀取書籍內容：' + bookId);
+        (bookObj.pages || []).forEach(p => {
+          if (Array.isArray(p.pdfBlocks) && p.pdfBlocks.length && (!p.proseHtml || p.proseHtml.includes('點擊「AI 解析此 PDF 頁」'))) {
+            p.proseHtml = buildPureReadingHtmlFromBlocks(p.pdfBlocks);
+          }
+        });
         FolioLibraryState.saveLocalBook(bookObj);
         FolioLibraryState.activeBookId = bookId;
 
@@ -11328,7 +11892,13 @@ ${textRes.body || ''}
         const isPdfBook = bookObj.meta?.bookType === 'pdf';
         const isEpubBook = bookObj.meta?.bookType === 'epub';
         const pdfHudGroup = document.getElementById('pdf-hud-group');
-        if (pdfHudGroup) pdfHudGroup.style.display = isPdfBook ? 'inline-flex' : 'none';
+        if (pdfHudGroup) {
+          pdfHudGroup.style.display = (isPdfBook || isEpubBook) ? 'inline-flex' : 'none';
+          ['pdf-pure-toggle', 'pdf-filter-btn', 'pdf-solo-p1-btn'].forEach(bid => {
+            const b = document.getElementById(bid);
+            if (b) b.style.display = isPdfBook ? 'inline-flex' : 'none';
+          });
+        }
         if (typeof window._folioSyncPdfControlsUi === 'function') {
           window._folioSyncPdfControlsUi(bookObj);
         }
@@ -11448,16 +12018,22 @@ ${textRes.body || ''}
         };
 
         const spreads = [frontSpread];
+        const resolvePageHeaderTitle = (p) => {
+          if (!p) return '';
+          if (isEpubBook || isPdfBook) return p.title || '';
+          return p.title || bookObj.meta.title;
+        };
         if (fullTransBookMode) {
           for (let i = 0; i < pages.length; i++) {
             const pL = pages[i];
+            const hTitle = resolvePageHeaderTitle(pL);
             spreads.push({
               id: `sp_tr_${i}`,
               folioL: pL.folio,
               folioR: pL.folio,
-              titleL: pL.title || bookObj.meta.title,
+              titleL: hTitle,
               tagL: pL.tag || `P.${pL.folio}`,
-              titleR: `${pL.title || bookObj.meta.title} · TRANSLATION`,
+              titleR: hTitle ? `${hTitle} · 譯` : '譯文對照',
               tagR: `譯 · P.${pL.folio}`,
               isTransOnly: true,
               isPdfBook,
@@ -11484,9 +12060,9 @@ ${textRes.body || ''}
             id: `sp_${idxTag}`,
             folioL: pL ? pL.folio : '—',
             folioR: pR ? pR.folio : (isCompleted || isPdfBook || isEpubBook ? 'FIN' : '＋'),
-            titleL: pL ? (pL.title || bookObj.meta.title) : bookObj.meta.title,
+            titleL: pL ? resolvePageHeaderTitle(pL) : '',
             tagL: pL ? (pL.tag || `P.${pL.folio}`) : '',
-            titleR: pR ? (pR.title || bookObj.meta.title) : (isCompleted || isPdfBook || isEpubBook ? 'FINIS' : 'NEXT PAGE'),
+            titleR: pR ? resolvePageHeaderTitle(pR) : (isCompleted || isPdfBook || isEpubBook ? '' : 'NEXT PAGE'),
             tagR: pR ? (pR.tag || `P.${pR.folio}`) : (isCompleted || isPdfBook || isEpubBook ? 'END' : 'ADD'),
             isPdfBook,
             isEpubBook,
@@ -11554,6 +12130,9 @@ ${textRes.body || ''}
         if (jumpToPageIdx !== null) {
           currentIdx = Math.max(0, Math.min(N - 1, contentIdxToSpreadIdx(jumpToPageIdx)));
           currentMobilePage = Math.max(0, Math.min(N * 2 - 1, fullTransBookMode ? (2 + jumpToPageIdx * 2) : (2 + jumpToPageIdx)));
+        } else if (typeof opts.preserveSpreadIdx === 'number') {
+          currentIdx = Math.max(0, Math.min(N - 1, opts.preserveSpreadIdx));
+          currentMobilePage = Math.max(0, Math.min(N * 2 - 1, currentIdx * 2));
         } else if (pages.length === 0) {
           currentIdx = 0;
           currentMobilePage = 0;
@@ -11889,8 +12468,8 @@ ${plainProse}
 回傳單一 JSON：
 {"zhWord":"繁中詞義","enDef":"簡明英文核心釋義(1句)","enDefZh":"enDef之完整繁體中文翻譯(1句)","etym":"詳細詞源路徑","etymZh":"詞性分類","etymGrammar":"字根拆分與本句文法作用詳細分析(50-80字)","citeOrig":"逐字照抄之外部真實原句，或「無法確認真實原句」","citeZh":"對應中文翻譯句（無法確認則空字串）","citeSource":"《作品中譯》(原名), 作者, 年份 — 章節/篇名","citeContext":"該典故背景與作者用詞緣由(35-55字)"}`;
               const gRes = await callGeminiGrounded(
-                `請使用搜尋查證單字「${entry.surfaceWord || lexKey}」在 Project Gutenberg、Wikiquote、OED 或經典文學（嚴格排除 ${bookObj.meta.title}）中的 100% 逐字原句用例、作者年份章節座標與詞源演變；若無法確認一字不差的原句請明確說明「無法確認真實原句」：`,
-                (facts) => `${prompt}\n\n【Google 實查核對資料（必須從中挑選且逐字照抄，禁止自創）】：\n${facts || ''}`,
+                `請在《${bookObj.meta.title}》（${bookObj.meta.author}）對應語境下查證「${entry.surfaceWord || lexKey}」的典故與詞源（不可包含與本作主題無關之現代技術規範；若無百分百逐字吻合原句則略過，勿寫「無法確認真實原句」）：`,
+                (facts) => `${prompt}\n\n【Google 實查核對資料（若無法確認真實原句請直接將 citeOrig 留空字串 ""，不可出現「無法確認」字樣）】：\n${facts || ''}`,
                 0.15,
                 { deepMode: true }
               );
@@ -13211,6 +13790,14 @@ ${plainProse}
       document.getElementById('toggle-jump-bm-btn').addEventListener('click', () => {
         renderBookmarksQuickList();
         openStudioModal('jump-bookmark-modal');
+        setTimeout(() => document.getElementById('inp-jump-folio')?.focus(), 80);
+      });
+
+      document.getElementById('inp-jump-folio').addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          document.getElementById('btn-jump-folio-go').click();
+        }
       });
 
       document.getElementById('btn-jump-folio-go').addEventListener('click', () => {
@@ -13225,17 +13812,28 @@ ${plainProse}
         const spIdx = SPREADS.findIndex(s =>
           String(s.folioL || '').toLowerCase() === val ||
           String(s.folioR || '').toLowerCase() === val ||
-          String(s.folioL || '').toLowerCase().startsWith(val + '·')
+          String(s.folioL || '').toLowerCase().startsWith(val + '·') ||
+          String(s.folioR || '').toLowerCase().startsWith(val + '·')
         );
         if (spIdx !== -1) {
           closeStudioModal('jump-bookmark-modal');
           if (isMobileViewport()) {
             const sp = SPREADS[spIdx];
-            const isRight = String(sp.folioR || '').toLowerCase() === val;
+            const isRight = String(sp.folioR || '').toLowerCase() === val || String(sp.folioR || '').toLowerCase().startsWith(val + '·');
             goToMobilePage(spIdx * 2 + (isRight ? 1 : 0));
           } else {
             goToSpread(spIdx);
           }
+          return;
+        }
+        const asNum = Number(val);
+        const curBk = FolioLibraryState.activeBookId ? FolioLibraryState.loadLocalBook(FolioLibraryState.activeBookId) : null;
+        if (Number.isInteger(asNum) && asNum >= 1 && curBk?.pages?.[asNum - 1]) {
+          closeStudioModal('jump-bookmark-modal');
+          const cIdx = asNum - 1;
+          const targetSp = contentIdxToSpreadIdx(cIdx);
+          if (isMobileViewport()) goToMobilePage(targetSp * 2 + (contentIdxToSide(cIdx) === 'right' ? 1 : 0));
+          else goToSpread(targetSp);
           return;
         }
         showToast(`找不到頁碼「${val}」`);
@@ -13286,15 +13884,6 @@ ${plainProse}
       /* =========================================================
          7-ARCHIVE IN-PAGE FILTER BAR (HEARTS, NOTES, USER NOTES, ETC.)
          ========================================================= */
-      const activePageFilters = {
-        hearts: true,
-        notes: true,
-        lexicon: true,
-        userNotes: false,
-        bookmarks: true,
-        qa: true,
-        furtherReading: false
-      };
       window._folioPageFilters = activePageFilters;
 
       function applyPageFiltersToDom() {
@@ -14161,15 +14750,16 @@ ${plainProse}
           else bookPagesEl.style.transition = '';
 
           window._folioStageZoom = stageZoom;
+          const isZoomed = Math.abs(stageZoom - 1) > 0.01;
+          bookPagesEl.classList.toggle('is-zoom-sharp', isZoomed);
           const totalX = wingPanX + stagePanX;
-          // Use native CSS zoom + 2D translate (avoid GPU 3D flatten blur on text/SVG at mid/close zoom)
-          bookPagesEl.style.zoom = stageZoom !== 1 ? String(stageZoom.toFixed(4)) : '';
-          bookPagesEl.style.transform = (totalX !== 0 || stagePanY !== 0)
-            ? `translate(${Math.round(totalX / stageZoom)}px, ${Math.round(stagePanY / stageZoom)}px)`
-            : '';
+          bookPagesEl.style.zoom = isZoomed ? String(stageZoom.toFixed(4)) : '';
+          bookPagesEl.style.transform = '';
+          bookPagesEl.style.left = totalX !== 0 ? `${Math.round(totalX / stageZoom)}px` : '';
+          bookPagesEl.style.top = stagePanY !== 0 ? `${Math.round(stagePanY / stageZoom)}px` : '';
 
           if (zoomPill) {
-            zoomPill.style.display = (fixScrollActive || stageZoom !== 1) ? 'inline-block' : 'none';
+            zoomPill.style.display = (fixScrollActive || isZoomed) ? 'inline-block' : 'none';
             zoomPill.textContent = `${stageZoom.toFixed(1)}×`;
           }
         }
@@ -14335,32 +14925,75 @@ ${plainProse}
         return htmlParts.join('\n') || '<p></p>';
       }
 
+      function persistPdfBlocksLayout(bookId, page) {
+        const bookObj = FolioLibraryState.loadLocalBook(bookId);
+        if (!bookObj || !page) return;
+        bookObj.meta.updatedAt = new Date().toISOString();
+        FolioLibraryState.saveLocalBook(bookObj);
+        if (FolioVault.getGasUrl()) {
+          FolioCloud.post('updatePageInteractions', {
+            bookId,
+            pageIndex: page.pageIndex,
+            patch: { pdfBlocks: page.pdfBlocks }
+          }).catch(() => {});
+          FolioCloud.post('replaceBookPages', { bookId, pages: bookObj.pages }).catch(() => {});
+        }
+      }
+
+      let topPdfBlockZ = 50;
+      let pdfBlocksPinnedAll = localStorage.getItem('folio_pdf_pin_blocks') === 'true';
+
+      function syncPdfPinButtonUi() {
+        const pinBtn = document.getElementById('pdf-pin-blocks-btn');
+        if (!pinBtn) return;
+        pinBtn.setAttribute('aria-pressed', String(pdfBlocksPinnedAll));
+        pinBtn.dataset.tip = pdfBlocksPinnedAll
+          ? 'PDF 原文塊：全部保持開啟中（點擊哪個哪個置頂；再按切回懸浮顯示）'
+          : 'PDF 原文塊：懸浮才現（點擊切換全部保持開啟）';
+        document.querySelectorAll('.page-surface.has-pdf-page').forEach(s => {
+          s.classList.toggle('is-pdf-blocks-pinned', pdfBlocksPinnedAll);
+        });
+      }
+
+      document.getElementById('pdf-pin-blocks-btn')?.addEventListener('click', () => {
+        pdfBlocksPinnedAll = !pdfBlocksPinnedAll;
+        localStorage.setItem('folio_pdf_pin_blocks', String(pdfBlocksPinnedAll));
+        syncPdfPinButtonUi();
+        showToast(pdfBlocksPinnedAll ? '已保持全部 PDF 原文塊開啟（點擊任一區塊即置頂上層）' : '已切回懸浮或點擊顯示 PDF 原文塊');
+      });
+
       function renderPdfOverlaysOnSurface(surface, page) {
         const stage = surface.querySelector('.pdf-overlay-stage');
         const wrap = surface.querySelector('.pdf-page-canvas-wrap');
         const canvas = wrap?.querySelector('canvas.pdf-render-canvas');
         if (!stage || !canvas || !page) return;
         stage.innerHTML = '';
+        surface.classList.toggle('is-pdf-blocks-pinned', pdfBlocksPinnedAll);
+        syncPdfPinButtonUi();
 
         const blocks = Array.isArray(page.pdfBlocks) ? page.pdfBlocks : [];
         if (!blocks.length) return;
 
-        const surfRect = surface.getBoundingClientRect();
-        const cRect = canvas.getBoundingClientRect();
-        if (cRect.width === 0 || cRect.height === 0) return;
+        // Use exact unscaled CSS layout coordinates inside surface (immune to Fix-Scroll zoom!)
+        const cW = canvas.offsetWidth;
+        const cH = canvas.offsetHeight;
+        if (cW === 0 || cH === 0) return;
 
-        const offX = cRect.left - surfRect.left;
-        const offY = cRect.top - surfRect.top;
+        const offX = canvas.offsetLeft + (wrap ? wrap.offsetLeft : 0);
+        const offY = canvas.offsetTop + (wrap ? wrap.offsetTop : 0);
+        const bookId = FolioLibraryState.activeBookId;
 
-        // Render interactive prose overlay blocks mapped onto exact PDF coordinates [ymin, xmin, ymax, xmax] (0..1000)
         blocks.forEach((blk, idx) => {
-          const [y1, x1, y2, x2] = Array.isArray(blk.bbox) ? blk.bbox : [80 + idx * 120, 80, 180 + idx * 120, 920];
+          if (!Array.isArray(blk.bbox) || blk.bbox.length < 4) {
+            blk.bbox = [80 + idx * 120, 80, 180 + idx * 120, 920];
+          }
+          const [y1, x1, y2, x2] = blk.bbox;
           const div = document.createElement('div');
           div.className = 'pdf-overlay-block';
-          div.style.left = `${(offX + (x1 / 1000) * cRect.width).toFixed(1)}px`;
-          div.style.top = `${(offY + (y1 / 1000) * cRect.height).toFixed(1)}px`;
-          div.style.width = `${Math.max(28, ((x2 - x1) / 1000) * cRect.width).toFixed(1)}px`;
-          div.style.minHeight = `${Math.max(16, ((y2 - y1) / 1000) * cRect.height).toFixed(1)}px`;
+          div.style.left = `${(offX + (x1 / 1000) * cW).toFixed(1)}px`;
+          div.style.top = `${(offY + (y1 / 1000) * cH).toFixed(1)}px`;
+          div.style.width = `${Math.max(160, ((x2 - x1) / 1000) * cW).toFixed(1)}px`;
+          div.style.height = `${Math.max(24, ((y2 - y1) / 1000) * cH).toFixed(1)}px`;
 
           const box = document.createElement('div');
           box.className = 'prose-body';
@@ -14370,7 +15003,11 @@ ${plainProse}
               wrapPhraseResilient(box, h.quote, 'heart-crayon-mark', { heartId: h.id, heartCidx: String(page.pageIndex) });
             }
           });
-          div.appendChild(box);
+
+          const resizeGrip = document.createElement('div');
+          resizeGrip.className = 'pdf-block-resize';
+
+          div.append(box, resizeGrip);
           div.querySelectorAll('.lex-word[data-lex]').forEach(w => {
             if (!w.querySelector('.lex-badge')) {
               const b = document.createElement('span');
@@ -14379,8 +15016,117 @@ ${plainProse}
               w.appendChild(b);
             }
           });
+
+          const saveBboxFromDom = () => {
+            const curL = parseFloat(div.style.left) || 0;
+            const curT = parseFloat(div.style.top) || 0;
+            const curW = div.offsetWidth || parseFloat(div.style.width) || 180;
+            const curH = div.offsetHeight || parseFloat(div.style.height) || 40;
+            const nx1 = Math.max(0, Math.min(940, Math.round(((curL - offX) / cW) * 1000)));
+            const ny1 = Math.max(0, Math.min(940, Math.round(((curT - offY) / cH) * 1000)));
+            const nx2 = Math.max(nx1 + 40, Math.min(1000, Math.round(((curL + curW - offX) / cW) * 1000)));
+            const ny2 = Math.max(ny1 + 24, Math.min(1000, Math.round(((curT + curH - offY) / cH) * 1000)));
+            blk.bbox = [ny1, nx1, ny2, nx2];
+            persistPdfBlocksLayout(bookId, page);
+          };
+
+          let dragCtx = null;
+          div.addEventListener('pointerdown', ev => {
+            stage.querySelectorAll('.pdf-overlay-block.is-block-active').forEach(o => {
+              if (o !== div) o.classList.remove('is-block-active');
+            });
+            div.classList.add('is-block-active');
+            div.style.zIndex = String(++topPdfBlockZ);
+            if (ev.target.closest('.pdf-block-resize') || ev.target.closest('.prose-body')) return;
+            ev.preventDefault();
+            dragCtx = {
+              sx: ev.clientX,
+              sy: ev.clientY,
+              ol: parseFloat(div.style.left) || 0,
+              ot: parseFloat(div.style.top) || 0
+            };
+            div.setPointerCapture(ev.pointerId);
+          });
+          div.addEventListener('pointermove', ev => {
+            if (!dragCtx) return;
+            const zoom = window._folioStageZoom || 1;
+            div.style.left = `${Math.round(dragCtx.ol + (ev.clientX - dragCtx.sx) / zoom)}px`;
+            div.style.top = `${Math.round(dragCtx.ot + (ev.clientY - dragCtx.sy) / zoom)}px`;
+          });
+          const endDrag = () => {
+            if (!dragCtx) return;
+            dragCtx = null;
+            saveBboxFromDom();
+          };
+          div.addEventListener('pointerup', endDrag);
+          div.addEventListener('pointercancel', endDrag);
+
+          let rsCtx = null;
+          resizeGrip.addEventListener('pointerdown', ev => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            div.classList.add('is-block-active');
+            rsCtx = {
+              sx: ev.clientX,
+              sy: ev.clientY,
+              ow: div.offsetWidth,
+              oh: div.offsetHeight
+            };
+            resizeGrip.setPointerCapture(ev.pointerId);
+          });
+          resizeGrip.addEventListener('pointermove', ev => {
+            if (!rsCtx) return;
+            const zoom = window._folioStageZoom || 1;
+            div.style.width = `${Math.max(120, Math.round(rsCtx.ow + (ev.clientX - rsCtx.sx) / zoom))}px`;
+            div.style.minHeight = `${Math.max(30, Math.round(rsCtx.oh + (ev.clientY - rsCtx.sy) / zoom))}px`;
+          });
+          const endRs = () => {
+            if (!rsCtx) return;
+            rsCtx = null;
+            saveBboxFromDom();
+          };
+          resizeGrip.addEventListener('pointerup', endRs);
+          resizeGrip.addEventListener('pointercancel', endRs);
+
           stage.appendChild(div);
         });
+      }
+
+      document.addEventListener('pointerdown', e => {
+        if (e.target.closest('.pdf-overlay-block')) return;
+        document.querySelectorAll('.pdf-overlay-block.is-block-active').forEach(b => b.classList.remove('is-block-active'));
+      });
+
+      async function extractNativePdfPageTextHtml(pdfPage) {
+        const tc = await pdfPage.getTextContent();
+        const lines = [];
+        let curLine = [];
+        let lastY = null;
+        (tc.items || []).forEach(item => {
+          const str = item.str || '';
+          const y = item.transform ? item.transform[5] : 0;
+          if (lastY !== null && Math.abs(y - lastY) > 7 && curLine.length) {
+            lines.push({ y: lastY, text: curLine.join(' ').replace(/\s+/g, ' ').trim() });
+            curLine = [];
+          }
+          if (str.trim()) curLine.push(str.trim());
+          lastY = y;
+        });
+        if (curLine.length) lines.push({ y: lastY || 0, text: curLine.join(' ').replace(/\s+/g, ' ').trim() });
+        const paragraphs = [];
+        let pBuf = [];
+        let prevY = null;
+        lines.forEach(ln => {
+          if (!ln.text) return;
+          if (prevY !== null && Math.abs(prevY - ln.y) > 20 && pBuf.length) {
+            paragraphs.push(`<p>${escapeHtml(pBuf.join(' '))}</p>`);
+            pBuf = [];
+          }
+          pBuf.push(ln.text);
+          prevY = ln.y;
+        });
+        if (pBuf.length) paragraphs.push(`<p>${escapeHtml(pBuf.join(' '))}</p>`);
+        return paragraphs.join('\n') || '<p class="align-center" style="color:var(--ink-faint);">（此頁為純圖片頁面，點擊上方 AI 解析即可辨識文字）</p>';
       }
 
       window._folioRenderActivePdfSpread = async function(spreadIdx) {
@@ -14397,13 +15143,29 @@ ${plainProse}
           const page = bookObj.pages?.[cIdx];
           if (!page) continue;
           surf.classList.toggle('is-pdf-pure-mode', FolioPdfSession.pureMode);
-          if (FolioPdfSession.pureMode) continue;
+
+          if (FolioPdfSession.pureMode) {
+            if (Array.isArray(page.pdfBlocks) && page.pdfBlocks.length && (!page.proseHtml || page.proseHtml.includes('點擊「AI 解析此 PDF 頁」'))) {
+              page.proseHtml = buildPureReadingHtmlFromBlocks(page.pdfBlocks);
+              const pb = surf.querySelector('.prose-body');
+              if (pb) pb.innerHTML = page.proseHtml;
+            } else if (pdfDoc && (!page.proseHtml || page.proseHtml.includes('點擊「AI 解析此 PDF 頁」'))) {
+              try {
+                const pdfPage = await pdfDoc.getPage(cIdx + 1);
+                const nativeHtml = await extractNativePdfPageTextHtml(pdfPage);
+                page.proseHtml = nativeHtml;
+                const pb = surf.querySelector('.prose-body');
+                if (pb) pb.innerHTML = nativeHtml;
+                FolioLibraryState.saveLocalBook(bookObj);
+              } catch (_) {}
+            }
+            continue;
+          }
 
           const wrap = surf.querySelector('.pdf-page-canvas-wrap');
           const canvas = wrap?.querySelector('canvas.pdf-render-canvas');
           if (!wrap || !canvas) continue;
 
-          // Remove any prior prompt button
           surf.querySelector('.pdf-relink-btn')?.remove();
 
           if (!pdfDoc) {
@@ -14428,7 +15190,7 @@ ${plainProse}
             const maxH = Math.max(280, wrap.clientHeight || 600);
             const fitScale = Math.min(maxW / unscaled.width, maxH / unscaled.height);
             const zoomBoost = Math.max(1, window._folioStageZoom || 1);
-            const dpr = Math.min((window.devicePixelRatio || 1) * zoomBoost, 3.6);
+            const dpr = Math.min((window.devicePixelRatio || 1) * zoomBoost, 4.2);
             const vp = pdfPage.getViewport({ scale: fitScale * dpr });
 
             canvas.width = Math.round(vp.width);
@@ -14449,8 +15211,14 @@ ${plainProse}
         FolioPdfSession.pureMode = !FolioPdfSession.pureMode;
         window._folioPdfPureMode = FolioPdfSession.pureMode;
         localStorage.setItem('folio_pdf_pure_mode', String(FolioPdfSession.pureMode));
+        const prevSpreadIdx = currentIdx;
         const info = getCurrentContentPageInfo();
-        if (info.bookId) await loadBookIntoReader(info.bookId, info.contentIdx, { skipCloud: true });
+        if (info.bookId) {
+          await loadBookIntoReader(info.bookId, info.contentIdx !== null ? info.contentIdx : null, {
+            skipCloud: true,
+            preserveSpreadIdx: prevSpreadIdx
+          });
+        }
         showToast(FolioPdfSession.pureMode ? '已切換為 PDF 純閱讀模式（原頁隱藏，圖文區塊依序編號排版）' : '已切換為 PDF 原書畫面模式');
       });
 
@@ -14469,13 +15237,33 @@ ${plainProse}
         const bookId = FolioLibraryState.activeBookId;
         const bookObj = bookId ? FolioLibraryState.loadLocalBook(bookId) : null;
         if (!bookObj || bookObj.meta?.bookType !== 'pdf') return;
+        const prevSpreadIdx = currentIdx;
         bookObj.meta.pdfFirstPageSolo = !(bookObj.meta.pdfFirstPageSolo !== false);
         FolioLibraryState.saveLocalBook(bookObj);
         FolioCloud.post('updateBookMeta', { bookId, meta: { pdfFirstPageSolo: bookObj.meta.pdfFirstPageSolo } }).catch(() => {});
         const info = getCurrentContentPageInfo();
-        await loadBookIntoReader(bookId, info.contentIdx ?? 0, { skipCloud: true });
+        await loadBookIntoReader(bookId, info.contentIdx !== null ? info.contentIdx : null, {
+          skipCloud: true,
+          preserveSpreadIdx: prevSpreadIdx
+        });
         showToast(bookObj.meta.pdfFirstPageSolo ? 'PDF 首頁單獨呈現在右側' : 'PDF 改為雙頁並排');
       });
+
+      async function extractPdfCoverThumb(pdfDoc) {
+        try {
+          const p1 = await pdfDoc.getPage(1);
+          const vp1 = p1.getViewport({ scale: 1 });
+          const targetScale = Math.min(1.4, 420 / Math.max(1, vp1.width));
+          const vp = p1.getViewport({ scale: targetScale });
+          const c = document.createElement('canvas');
+          c.width = Math.round(vp.width);
+          c.height = Math.round(vp.height);
+          await p1.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+          return c.toDataURL('image/jpeg', 0.78);
+        } catch (_) {
+          return '';
+        }
+      }
 
       // Local PDF Opener (NO file upload!)
       document.getElementById('inp-open-pdf')?.addEventListener('change', async e => {
@@ -14488,18 +15276,36 @@ ${plainProse}
           const buf = await file.arrayBuffer();
           const pdfDoc = await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
           const fingerprint = (pdfDoc.fingerprints && pdfDoc.fingerprints[0]) || `${file.name}_${file.size}`;
+          const fpPrefix = fingerprint.replace(/[^a-zA-Z0-9]/g, '').slice(0, 14);
           const numPages = pdfDoc.numPages;
+          const wantNativeCover = Boolean(document.getElementById('chk-extract-native-cover')?.checked);
 
-          // Match existing saved PDF book by deterministic fingerprint so page numbers & notes always stay exact
           let matchedBookId = e.target.dataset.relinkBookId || '';
           delete e.target.dataset.relinkBookId;
           if (!matchedBookId) {
-            const foundIdx = FolioLibraryState.index.find(b => b.pdfFingerprint === fingerprint);
+            const foundIdx = FolioLibraryState.index.find(b => {
+              if (b.pdfFingerprint === fingerprint) return true;
+              if (fpPrefix && b.bookId && b.bookId.startsWith('pdf_' + fpPrefix)) return true;
+              const loc = FolioLibraryState.loadLocalBook(b.bookId);
+              return Boolean(loc?.meta?.pdfFingerprint === fingerprint);
+            });
             if (foundIdx) matchedBookId = foundIdx.bookId;
           }
 
           if (matchedBookId) {
             FolioPdfSession.docs.set(matchedBookId, pdfDoc);
+            const existingBk = FolioLibraryState.loadLocalBook(matchedBookId);
+            if (wantNativeCover && existingBk && !existingBk.meta.coverUrl) {
+              const thumb = await extractPdfCoverThumb(pdfDoc);
+              if (thumb) {
+                existingBk.meta.coverUrl = thumb;
+                FolioLibraryState.saveLocalBook(existingBk);
+                const idxRow = FolioLibraryState.index.find(b => b.bookId === matchedBookId);
+                if (idxRow) idxRow.coverUrl = thumb;
+                FolioLibraryState.saveLocalCache();
+                if (typeof renderBookshelfGridFn === 'function') renderBookshelfGridFn(FolioLibraryState.index);
+              }
+            }
             closeStudioModal('new-book-modal');
             if (bookshelfOpen) toggleBookshelf(false);
             await loadBookIntoReader(matchedBookId, null);
@@ -14511,7 +15317,8 @@ ${plainProse}
           const pdfMeta = await pdfDoc.getMetadata().catch(() => ({}));
           const title = (pdfMeta?.info?.Title || file.name.replace(/\.pdf$/i, '')).trim();
           const author = (pdfMeta?.info?.Author || 'PDF 文件').trim();
-          const bookId = 'pdf_' + fingerprint.replace(/[^a-zA-Z0-9]/g, '').slice(0, 14) + '_' + Date.now().toString(36);
+          const bookId = 'pdf_' + fpPrefix + '_' + Date.now().toString(36);
+          const coverUrl = wantNativeCover ? await extractPdfCoverThumb(pdfDoc) : '';
           const pages = [];
           for (let i = 0; i < numPages; i++) {
             pages.push({
@@ -14542,7 +15349,7 @@ ${plainProse}
               bookType: 'pdf',
               pdfFingerprint: fingerprint,
               pdfFirstPageSolo: true,
-              coverUrl: '',
+              coverUrl,
               coverColor: '#284b63',
               coverSeed: hashStringToSeed(bookId),
               bookIntro: `本機 PDF 文件（共 ${numPages} 頁，原始檔案僅於本機開啟渲染，絕不上傳雲端；所有自由原文塊、筆記與編註均依頁碼自動保存）。`,
@@ -14565,6 +15372,7 @@ ${plainProse}
             language: 'en',
             bookType: 'pdf',
             pdfFingerprint: fingerprint,
+            coverUrl,
             coverColor: '#284b63',
             coverSeed: newBook.meta.coverSeed,
             totalPages: numPages,
@@ -14589,10 +15397,11 @@ ${plainProse}
         }
       });
 
-      // EPUB Importer (Parses text + embedded images, horizontal LTR reflow, uploads to Drive if configured)
+      // EPUB Importer (Namespace-safe XML/XHTML parser + Full div/p/blockquote extraction + Optional native cover)
       document.getElementById('inp-import-epub')?.addEventListener('change', async e => {
         const file = e.target.files?.[0];
         if (!file) return;
+        const wantNativeCover = Boolean(document.getElementById('chk-extract-native-cover')?.checked);
         const statusEl = document.getElementById('import-book-status');
         const setSt = txt => { if (statusEl) statusEl.textContent = txt; };
         setSt('載入 EPUB 解析器...');
@@ -14600,7 +15409,7 @@ ${plainProse}
         enqueueTrackedTask({
           bookTitle: file.name.replace(/\.epub$/i, ''),
           folio: 'EPUB 匯入',
-          stageLabel: '正在解析 EPUB 結構與內嵌圖片...',
+          stageLabel: '正在解析 EPUB 結構與全文內容...',
           run: async (setProgress) => {
             try {
               const jszipMod = await import('https://esm.sh/jszip@3.10.1');
@@ -14608,7 +15417,10 @@ ${plainProse}
               const zip = await JSZip.loadAsync(await file.arrayBuffer());
 
               const resolvePath = (baseDir, rel) => {
-                const clean = decodeURIComponent((rel || '').split('#')[0].split('?')[0]);
+                const raw = (rel || '').split('#')[0].split('?')[0].trim();
+                let clean = raw;
+                try { clean = decodeURIComponent(raw); } catch (_) {}
+                if (clean.startsWith('/')) clean = clean.slice(1);
                 if (!baseDir) return clean.replace(/^\.\//, '');
                 const parts = (baseDir + '/' + clean).split('/');
                 const out = [];
@@ -14620,25 +15432,43 @@ ${plainProse}
                 return out.join('/');
               };
 
-              const containerXml = await zip.file('META-INF/container.xml')?.async('string');
+              const getZipFileFuzzy = (path) => {
+                if (!path) return null;
+                let zf = zip.file(path);
+                if (zf) return zf;
+                const low = path.toLowerCase();
+                const hit = Object.keys(zip.files).find(k => k.toLowerCase() === low);
+                return hit ? zip.file(hit) : null;
+              };
+
+              const containerXml = await getZipFileFuzzy('META-INF/container.xml')?.async('string');
               if (!containerXml) throw new Error('無效的 EPUB 格式（缺少 container.xml）');
               const parser = new DOMParser();
               const contDoc = parser.parseFromString(containerXml, 'application/xml');
-              const opfPath = contDoc.querySelector('rootfile')?.getAttribute('full-path');
+              const rootfileEl = contDoc.getElementsByTagNameNS('*', 'rootfile')[0] || contDoc.querySelector('rootfile');
+              const opfPath = rootfileEl?.getAttribute('full-path');
               if (!opfPath) throw new Error('找不到 OPF 書目檔');
               const opfDir = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/')) : '';
-              const opfXml = await zip.file(opfPath)?.async('string');
+              const opfXml = await getZipFileFuzzy(opfPath)?.async('string');
               const opfDoc = parser.parseFromString(opfXml, 'application/xml');
 
-              const title = opfDoc.querySelector('metadata title, dc\\:title')?.textContent?.trim() || file.name.replace(/\.epub$/i, '');
-              const author = opfDoc.querySelector('metadata creator, dc\\:creator')?.textContent?.trim() || '佚名';
-              const langRaw = (opfDoc.querySelector('metadata language, dc\\:language')?.textContent?.trim() || 'en').slice(0, 2).toLowerCase();
-              const lang = ['en', 'ja', 'fr', 'de', 'zh'].includes(langRaw) ? langRaw : 'other';
-              const desc = opfDoc.querySelector('metadata description, dc\\:description')?.textContent?.trim() || '';
+              const firstTagText = (localName) => {
+                const list = opfDoc.getElementsByTagNameNS('*', localName);
+                return list && list[0] ? list[0].textContent.trim() : '';
+              };
+              const title = firstTagText('title') || file.name.replace(/\.epub$/i, '');
+              const author = firstTagText('creator') || '佚名';
+              const langFull = (firstTagText('language') || 'en').toLowerCase();
+              const langRaw = langFull.slice(0, 2);
+              const lang = /^(zh|ch|cm|yu)/.test(langFull) ? 'zh' : (['en', 'ja', 'fr', 'de'].includes(langRaw) ? langRaw : 'other');
+              const desc = firstTagText('description') || '';
 
               const manifestMap = new Map();
-              opfDoc.querySelectorAll('manifest > item').forEach(it => {
-                manifestMap.set(it.getAttribute('id'), {
+              Array.from(opfDoc.getElementsByTagNameNS('*', 'item')).forEach(it => {
+                const id = it.getAttribute('id');
+                if (!id) return;
+                manifestMap.set(id, {
+                  id,
                   href: resolvePath(opfDir, it.getAttribute('href')),
                   mediaType: it.getAttribute('media-type') || '',
                   properties: it.getAttribute('properties') || ''
@@ -14650,7 +15480,7 @@ ${plainProse}
               const resolveEmbeddedImage = async (zipImgPath) => {
                 if (!zipImgPath) return '';
                 if (imageUrlCache.has(zipImgPath)) return imageUrlCache.get(zipImgPath);
-                const zf = zip.file(zipImgPath);
+                const zf = getZipFileFuzzy(zipImgPath);
                 if (!zf) return '';
                 const blob = await zf.async('blob');
                 const comp = await compressImageFile(new File([blob], 'epub_img.jpg', { type: blob.type || 'image/jpeg' }), 960, 0.82);
@@ -14670,67 +15500,156 @@ ${plainProse}
                 return finalUrl;
               };
 
-              // Find cover image
-              let coverUrl = '';
-              const coverMetaId = opfDoc.querySelector('metadata meta[name="cover"]')?.getAttribute('content');
-              const coverItem = (coverMetaId && manifestMap.get(coverMetaId))
-                || Array.from(manifestMap.values()).find(m => m.properties.includes('cover-image'));
-              if (coverItem) coverUrl = await resolveEmbeddedImage(coverItem.href);
+              const parseEpubHtmlDoc = (rawStr) => {
+                let doc = parser.parseFromString(rawStr, 'application/xhtml+xml');
+                if (doc.querySelector('parsererror') || !doc.body) {
+                  doc = parser.parseFromString(rawStr, 'text/html');
+                }
+                return doc;
+              };
 
-              setProgress('解析章節文字與圖文版面中...', 42);
-              const spineIds = Array.from(opfDoc.querySelectorAll('spine > itemref')).map(r => r.getAttribute('idref'));
-              const blocks = []; // { html, weight, chapterTitle }
+              // Optional Native Cover Extraction
+              let coverUrl = '';
+              if (wantNativeCover) {
+                const metaEls = Array.from(opfDoc.getElementsByTagNameNS('*', 'meta'));
+                const coverMeta = metaEls.find(m => m.getAttribute('name') === 'cover');
+                const coverMetaId = coverMeta?.getAttribute('content');
+                const manifestVals = Array.from(manifestMap.values());
+                const coverItem = (coverMetaId && manifestMap.get(coverMetaId))
+                  || manifestVals.find(m => m.properties.includes('cover-image'))
+                  || manifestVals.find(m => m.mediaType.startsWith('image/') && /cover/i.test(`${m.id} ${m.href}`));
+                if (coverItem) {
+                  coverUrl = await resolveEmbeddedImage(coverItem.href);
+                } else {
+                  const guideCover = Array.from(opfDoc.getElementsByTagNameNS('*', 'reference')).find(r => r.getAttribute('type') === 'cover');
+                  if (guideCover) {
+                    const cHref = resolvePath(opfDir, guideCover.getAttribute('href'));
+                    const cHtml = await getZipFileFuzzy(cHref)?.async('string');
+                    if (cHtml) {
+                      const cDoc = parseEpubHtmlDoc(cHtml);
+                      const imgEl = cDoc.querySelector('img, image');
+                      const src = imgEl?.getAttribute('src') || imgEl?.getAttribute('xlink:href') || imgEl?.getAttribute('href');
+                      if (src) coverUrl = await resolveEmbeddedImage(resolvePath(cHref.includes('/') ? cHref.slice(0, cHref.lastIndexOf('/')) : '', src));
+                    }
+                  }
+                }
+              }
+
+              setProgress('解析章節文字與圖文版面中...', 40);
+              const spineRefs = Array.from(opfDoc.getElementsByTagNameNS('*', 'itemref'));
+              const spineIds = spineRefs.map(r => r.getAttribute('idref')).filter(Boolean);
+              const blocks = [];
               let tokCounter = 1;
+
+              const BLOCK_CHILD_SEL = 'h1, h2, h3, h4, h5, h6, p, blockquote, pre, ul, ol, li, table, section, article, div, figure';
+              const pushTextBlock = (txt, isHeading, chapHeading, isCenter = false) => {
+                const isCjk = /[\u4e00-\u9fff]{3,}/.test(txt);
+                const toSentenceSpans = (str) => {
+                  const sents = str.match(/[^.!?。！？；;\n]+[.!?。！？；;\n]*["”’）)]?/g) || [str];
+                  return sents.map(s => s.trim()).filter(Boolean).map(s => `<span class="tr-token" data-tr="t${tokCounter++}">${escapeHtml(s)}</span>`).join(isCjk ? '' : ' ');
+                };
+                const maxChunkChars = isCjk ? 280 : 580;
+                const classes = [];
+                if (isCjk) classes.push('is-cjk');
+                if (isHeading) classes.push('is-heading-line', 'align-left');
+                else if (isCenter) classes.push('align-center');
+                const clsAttr = classes.length ? ` class="${classes.join(' ')}"` : '';
+                if (txt.length <= maxChunkChars || isHeading) {
+                  blocks.push({
+                    html: `<p${clsAttr}>${toSentenceSpans(txt)}</p>`,
+                    weight: txt.length * (isCjk ? 2.15 : 1.0) + 52,
+                    chapterTitle: isHeading ? txt : chapHeading,
+                    isChapterStart: isHeading
+                  });
+                  return;
+                }
+                const pieces = txt.match(new RegExp(`.{1,${maxChunkChars}}(?:[。！？.!?\\s]|$)`, 'g')) || [txt];
+                pieces.map(s => s.trim()).filter(Boolean).forEach(part => {
+                  blocks.push({
+                    html: `<p${isCjk ? ' class="is-cjk"' : ''}>${toSentenceSpans(part)}</p>`,
+                    weight: part.length * (isCjk ? 2.15 : 1.0) + 46,
+                    chapterTitle: chapHeading,
+                    isChapterStart: false
+                  });
+                });
+              };
 
               for (let sIdx = 0; sIdx < spineIds.length; sIdx++) {
                 const item = manifestMap.get(spineIds[sIdx]);
                 if (!item || !item.href) continue;
-                const htmlStr = await zip.file(item.href)?.async('string');
+                const htmlStr = await getZipFileFuzzy(item.href)?.async('string');
                 if (!htmlStr) continue;
                 const chapDir = item.href.includes('/') ? item.href.slice(0, item.href.lastIndexOf('/')) : '';
-                const doc = parser.parseFromString(htmlStr, 'text/html');
-                const chapHeading = doc.querySelector('h1, h2, title')?.textContent?.trim() || `Chapter ${sIdx + 1}`;
+                const doc = parseEpubHtmlDoc(htmlStr);
+                if (!doc.body) continue;
+                const rawH = doc.body.querySelector('h1, h2, h3')?.textContent?.trim() || '';
+                const chapHeading = (rawH && rawH !== title && !rawH.includes(author)) ? rawH : '';
 
-                const walkNodes = async (root) => {
-                  const items = root.querySelectorAll('h1, h2, h3, h4, p, blockquote, pre, li, img, image');
-                  for (const node of items) {
-                    const tag = node.tagName.toLowerCase();
-                    if (tag === 'img' || tag === 'image') {
-                      const src = node.getAttribute('src') || node.getAttribute('xlink:href') || node.getAttribute('href');
-                      const imgUrl = await resolveEmbeddedImage(resolvePath(chapDir, src));
-                      if (imgUrl) {
-                        blocks.push({
-                          html: `<figure class="folio-inline-figure"><img src="${escapeHtml(imgUrl)}" alt="EPUB 插圖" /></figure>`,
-                          weight: 280,
-                          chapterTitle: chapHeading
-                        });
-                      }
-                      continue;
+                const walkDom = async (node) => {
+                  if (!node || node.nodeType !== 1) return;
+                  const tag = node.localName.toLowerCase();
+                  if (tag === 'script' || tag === 'style' || tag === 'nav' && /toc/i.test(node.getAttribute('epub:type') || '')) return;
+
+                  if (tag === 'img' || tag === 'image') {
+                    const src = node.getAttribute('src') || node.getAttribute('xlink:href') || node.getAttribute('href');
+                    const imgUrl = await resolveEmbeddedImage(resolvePath(chapDir, src));
+                    if (imgUrl) {
+                      if (wantNativeCover && !coverUrl && sIdx <= 1) coverUrl = imgUrl;
+                      blocks.push({
+                        html: `<figure class="folio-inline-figure"><img src="${escapeHtml(imgUrl)}" alt="EPUB 插圖" /></figure>`,
+                        weight: 270,
+                        chapterTitle: chapHeading
+                      });
                     }
-                    if (node.closest('blockquote, li') && node.closest('blockquote, li') !== node) continue;
-                    const txt = (node.textContent || '').replace(/\s+/g, ' ').trim();
-                    if (!txt) continue;
-                    const tid = `t${tokCounter++}`;
-                    const isHeading = /^h[1-4]$/.test(tag);
-                    const cls = isHeading ? ' class="is-heading-line align-left"' : '';
-                    blocks.push({
-                      html: `<p${cls}><span class="tr-token" data-tr="${tid}">${escapeHtml(txt)}</span></p>`,
-                      weight: txt.length * (/[\u4e00-\u9fff]/.test(txt) ? 2.0 : 1.0) + 55,
-                      chapterTitle: isHeading ? txt : chapHeading,
-                      isChapterStart: isHeading
-                    });
+                    return;
                   }
+
+                  const isHeading = /^h[1-6]$/.test(tag);
+                  const isAtomicTextTag = isHeading || tag === 'p' || tag === 'pre' || tag === 'figcaption' || tag === 'dt' || tag === 'dd';
+                  const hasChildBlocks = Boolean(node.querySelector(BLOCK_CHILD_SEL));
+
+                  if (isAtomicTextTag || ((tag === 'div' || tag === 'section' || tag === 'article' || tag === 'blockquote' || tag === 'li' || tag === 'td') && !hasChildBlocks)) {
+                    const imgs = Array.from(node.querySelectorAll('img, image'));
+                    for (const im of imgs) await walkDom(im);
+                    const txt = (node.textContent || '').replace(/\s+/g, ' ').trim();
+                    if (txt) {
+                      const alignStyle = (node.getAttribute('style') || '') + ' ' + (node.className || '');
+                      pushTextBlock(txt, isHeading, chapHeading, /center/i.test(alignStyle));
+                    }
+                    return;
+                  }
+
+                  let inlineBuf = '';
+                  const flushInline = () => {
+                    const txt = inlineBuf.replace(/\s+/g, ' ').trim();
+                    inlineBuf = '';
+                    if (txt) pushTextBlock(txt, false, chapHeading, false);
+                  };
+                  for (const ch of Array.from(node.childNodes)) {
+                    if (ch.nodeType === 3) {
+                      inlineBuf += ch.nodeValue;
+                    } else if (ch.nodeType === 1) {
+                      const cTag = ch.localName.toLowerCase();
+                      if (/^(span|a|em|strong|b|i|u|small|sup|sub|ruby|rt|rp|br)$/.test(cTag)) {
+                        inlineBuf += cTag === 'br' ? ' ' : (ch.textContent || '');
+                      } else {
+                        flushInline();
+                        await walkDom(ch);
+                      }
+                    }
+                  }
+                  flushInline();
                 };
-                if (doc.body) await walkNodes(doc.body);
-                setProgress(`解析章節 (${sIdx + 1}/${spineIds.length})...`, 42 + Math.round(((sIdx + 1) / Math.max(1, spineIds.length)) * 40));
+
+                await walkDom(doc.body);
+                setProgress(`解析章節 (${sIdx + 1}/${spineIds.length})...`, 40 + Math.round(((sIdx + 1) / Math.max(1, spineIds.length)) * 44));
               }
 
-              // Paginate cleanly into horizontal LTR pages
               const pages = [];
               const toc = [];
               let curHtml = [];
               let curWeight = 0;
-              let curChap = title;
+              let pageChapTitle = '';
               const flushPage = () => {
                 if (!curHtml.length) return;
                 const pIdx = pages.length;
@@ -14738,7 +15657,7 @@ ${plainProse}
                   pageIndex: pIdx,
                   folio: String(pIdx + 1),
                   tocId: `ch_${Math.max(1, toc.length)}`,
-                  title: curChap,
+                  title: pageChapTitle,
                   tag: `P.${pIdx + 1}`,
                   proseHtml: curHtml.join('\n'),
                   translationHtml: '',
@@ -14751,17 +15670,19 @@ ${plainProse}
                 });
                 curHtml = [];
                 curWeight = 0;
+                pageChapTitle = '';
               };
 
               blocks.forEach(b => {
-                if (b.isChapterStart && curWeight > 300) flushPage();
-                if (b.isChapterStart) {
-                  curChap = b.chapterTitle;
-                  toc.push({ id: `ch_${toc.length + 1}`, title: curChap.slice(0, 32), startPage: pages.length + 1 });
+                if (b.isChapterStart && curWeight > 240) flushPage();
+                else if (curWeight + b.weight > 720 && curWeight > 180) flushPage();
+                if (b.isChapterStart && b.chapterTitle) {
+                  pageChapTitle = b.chapterTitle;
+                  toc.push({ id: `ch_${toc.length + 1}`, title: b.chapterTitle.slice(0, 32), startPage: pages.length + 1 });
                 }
                 curHtml.push(b.html);
                 curWeight += b.weight;
-                if (curWeight >= 960) flushPage();
+                if (curWeight >= 680) flushPage();
               });
               flushPage();
               if (!toc.length) toc.push({ id: 'ch_1', title: `I. ${title}`, startPage: 1 });
@@ -14791,7 +15712,7 @@ ${plainProse}
                 bookmarks: []
               };
 
-              setProgress('儲存書籍至雲端與本機書庫...', 90);
+              setProgress('儲存書籍至雲端與本機書庫...', 92);
               FolioLibraryState.saveLocalBook(newBook);
               FolioLibraryState.index.push({
                 bookId,
@@ -14825,107 +15746,366 @@ ${plainProse}
         });
       });
 
-      // On-Demand AI Enrichment for Imported PDF or EPUB Pages
-      window.FolioStudio && (window.FolioStudio.enrichExistingPageWithAi = async function(bookId, contentIdx) {
+      async function extractPdfExactBlockHints(pdfPage, pdfjs) {
+        try {
+          const vp = pdfPage.getViewport({ scale: 1 });
+          const tc = await pdfPage.getTextContent();
+          const items = (tc.items || []).filter(it => (it.str || '').trim());
+          if (!items.length) return [];
+
+          const lines = [];
+          const sorted = items.map(it => {
+            const tx = pdfjs.Util.transform(vp.transform, it.transform);
+            const h = Math.max(8, Math.hypot(tx[2], tx[3]) || it.height || 11);
+            const x = tx[4];
+            const yTop = tx[5] - h;
+            const w = Math.max(4, it.width || (it.str.length * h * 0.48));
+            return { x1: x, y1: yTop, x2: x + w, y2: tx[5] + h * 0.25, h, str: it.str };
+          }).sort((a, b) => Math.abs(a.y1 - b.y1) > 4 ? a.y1 - b.y1 : a.x1 - b.x1);
+
+          sorted.forEach(box => {
+            const last = lines[lines.length - 1];
+            if (last && Math.abs(last.y1 - box.y1) <= Math.max(5, last.h * 0.55)) {
+              last.x1 = Math.min(last.x1, box.x1);
+              last.y1 = Math.min(last.y1, box.y1);
+              last.x2 = Math.max(last.x2, box.x2);
+              last.y2 = Math.max(last.y2, box.y2);
+              last.parts.push(box);
+            } else {
+              lines.push({ x1: box.x1, y1: box.y1, x2: box.x2, y2: box.y2, h: box.h, parts: [box] });
+            }
+          });
+
+          const blocks = [];
+          lines.forEach(ln => {
+            ln.parts.sort((a, b) => a.x1 - b.x1);
+            const txt = ln.parts.map(p => p.str).join(' ').replace(/\s+/g, ' ').trim();
+            if (!txt) return;
+            const prev = blocks[blocks.length - 1];
+            const vGap = prev ? (ln.y1 - prev.y2) : 999;
+            const hOverlap = prev ? (Math.min(ln.x2, prev.x2) > Math.max(ln.x1, prev.x1) - 40) : false;
+            if (prev && vGap >= -4 && vGap <= Math.max(12, prev.h * 1.15) && hOverlap) {
+              prev.x1 = Math.min(prev.x1, ln.x1);
+              prev.x2 = Math.max(prev.x2, ln.x2);
+              prev.y2 = Math.max(prev.y2, ln.y2);
+              prev.text += ' ' + txt;
+            } else {
+              blocks.push({ x1: ln.x1, y1: ln.y1, x2: ln.x2, y2: ln.y2, h: ln.h, text: txt });
+            }
+          });
+
+          return blocks.map((b, i) => ({
+            id: `b${i + 1}`,
+            order: i + 1,
+            bbox: [
+              Math.max(0, Math.min(960, Math.round((b.y1 / vp.height) * 1000))),
+              Math.max(0, Math.min(960, Math.round((b.x1 / vp.width) * 1000))),
+              Math.max(10, Math.min(1000, Math.round((b.y2 / vp.height) * 1000))),
+              Math.max(10, Math.min(1000, Math.round((b.x2 / vp.width) * 1000)))
+            ],
+            text: b.text
+          }));
+        } catch (_) {
+          return [];
+        }
+      }
+
+      // Interactive Text Verification & Pre-Select Modal for EPUB / PDF Pages
+      let preselectState = null;
+      const preBodyEl = document.getElementById('preselect-body');
+      const preCountHint = document.getElementById('preselect-count-hint');
+      const preModeWordBtn = document.getElementById('pre-mode-word');
+      const preModeSentBtn = document.getElementById('pre-mode-sent');
+      let preMode = 'word';
+
+      preModeWordBtn?.addEventListener('click', () => {
+        preMode = 'word';
+        preModeWordBtn.classList.add('is-active');
+        preModeSentBtn?.classList.remove('is-active');
+      });
+      preModeSentBtn?.addEventListener('click', () => {
+        preMode = 'sent';
+        preModeSentBtn.classList.add('is-active');
+        preModeWordBtn?.classList.remove('is-active');
+      });
+
+      function updatePreselectHint() {
+        if (!preselectState || !preCountHint) return;
+        preCountHint.textContent = `已確認原文 (${preselectState.plainText.length} 字) · 詞彙標記 ${preselectState.words.size} 個 · 編註句標記 ${preselectState.sentences.size} 條`;
+      }
+
+      function renderPreselectInteractiveText() {
+        if (!preselectState || !preBodyEl) return;
+        const sents = preselectState.plainText.match(/[^.!?。！？\n]+[.!?。！？\n]*/g) || [preselectState.plainText];
+        preBodyEl.innerHTML = '';
+        sents.forEach((sent) => {
+          const cleanS = sent.trim();
+          if (!cleanS) return;
+          const sentWrap = document.createElement('span');
+          sentWrap.className = 'preselect-chip' + (preselectState.sentences.has(cleanS) ? ' is-hl-sent' : '');
+          const isCjk = /[\u4e00-\u9fff]/.test(cleanS);
+          const tokens = isCjk ? (cleanS.match(/[\u4e00-\u9fff]{2,4}|[a-zA-Z0-9'-]+|[^\s]/g) || [cleanS]) : cleanS.split(/(\s+)/);
+          tokens.forEach(tok => {
+            const trimmed = tok.trim();
+            if (!trimmed || /^[\p{P}\s]+$/u.test(trimmed)) {
+              sentWrap.appendChild(document.createTextNode(tok));
+              return;
+            }
+            const sp = document.createElement('span');
+            sp.className = 'preselect-chip' + (preselectState.words.has(trimmed) ? ' is-hl-word' : '');
+            sp.textContent = tok;
+            sp.addEventListener('click', ev => {
+              ev.stopPropagation();
+              if (preMode === 'word') {
+                if (preselectState.words.has(trimmed)) preselectState.words.delete(trimmed);
+                else preselectState.words.add(trimmed);
+                sp.classList.toggle('is-hl-word', preselectState.words.has(trimmed));
+              } else {
+                if (preselectState.sentences.has(cleanS)) preselectState.sentences.delete(cleanS);
+                else preselectState.sentences.add(cleanS);
+                sentWrap.classList.toggle('is-hl-sent', preselectState.sentences.has(cleanS));
+              }
+              updatePreselectHint();
+            });
+            sentWrap.appendChild(sp);
+          });
+          preBodyEl.appendChild(sentWrap);
+          preBodyEl.appendChild(document.createTextNode(isCjk ? '' : ' '));
+        });
+        updatePreselectHint();
+      }
+
+      document.getElementById('pre-btn-clear')?.addEventListener('click', () => {
+        if (!preselectState) return;
+        preselectState.words.clear();
+        preselectState.sentences.clear();
+        renderPreselectInteractiveText();
+      });
+
+      document.getElementById('pre-btn-auto')?.addEventListener('click', async () => {
+        if (!preselectState) return;
+        const btn = document.getElementById('pre-btn-auto');
+        btn.disabled = true;
+        btn.textContent = '推薦中...';
+        try {
+          const bk = FolioLibraryState.loadLocalBook(preselectState.bookId);
+          const pick = await callGeminiResilient(`書籍：《${bk?.meta?.title || ''}》（${bk?.meta?.author || ''}）。
+請從以下本頁原文中「自動挑選」4~6 個值得解析的關鍵詞（words），與 2~3 個最具考據價值的句段（sentences，必須原文照抄）：
+"""${preselectState.plainText.slice(0, 2600)}"""
+回傳 JSON：{"words":["詞1","詞2"],"sentences":["句段1","句段2"]}`, [], 0.2, { deepMode: false });
+          (pick.words || []).forEach(w => { if (w && preselectState.plainText.includes(w)) preselectState.words.add(w.trim()); });
+          (pick.sentences || []).forEach(s => { if (s) preselectState.sentences.add(s.trim()); });
+          renderPreselectInteractiveText();
+          showToast('已自動推薦並標記關鍵詞句');
+        } catch (err) {
+          showToast('自動推薦失敗：' + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'AI 自動推薦標記';
+        }
+      });
+
+      document.getElementById('pre-btn-submit')?.addEventListener('click', () => {
+        if (!preselectState) return;
+        const snap = {
+          bookId: preselectState.bookId,
+          contentIdx: preselectState.contentIdx,
+          words: Array.from(preselectState.words),
+          sentences: Array.from(preselectState.sentences)
+        };
+        closeStudioModal('epub-preselect-modal');
+        window.FolioStudio.enrichExistingPageWithAi(snap.bookId, snap.contentIdx, {
+          customHighlights: { words: snap.words, sentences: snap.sentences }
+        });
+      });
+
+      window.FolioStudio.openPreselectParseModal = async function(bookId, contentIdx) {
+        const bookObj = FolioLibraryState.loadLocalBook(bookId);
+        const page = bookObj?.pages?.[contentIdx];
+        if (!bookObj || !page) return;
+        const isPdf = bookObj.meta?.bookType === 'pdf';
+        let plainText = '';
+        if (isPdf) {
+          const pdfDoc = FolioPdfSession.docs.get(bookId);
+          if (!pdfDoc) {
+            showToast('請先選取本機 PDF 檔案，再執行頁面解析');
+            return;
+          }
+          const pdfPage = await pdfDoc.getPage(contentIdx + 1);
+          const pdfjs = await FolioPdfSession.ensurePdfJs();
+          const hints = await extractPdfExactBlockHints(pdfPage, pdfjs);
+          plainText = hints.map(h => h.text).join('\n');
+          if (!plainText.trim()) {
+            // Scanned image PDF: skip preselect directly to Vision pipeline
+            window.FolioStudio.enrichExistingPageWithAi(bookId, contentIdx);
+            return;
+          }
+        } else {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = page.proseHtml || '';
+          plainText = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+        }
+        preselectState = { bookId, contentIdx, plainText, words: new Set(), sentences: new Set() };
+        document.getElementById('preselect-folio-code').textContent = `P.${page.folio} · ${plainText.length} 字`;
+        renderPreselectInteractiveText();
+        openStudioModal('epub-preselect-modal');
+      };
+
+      // On-Demand AI Enrichment for Imported PDF or EPUB Pages (Full 4-Stage Diverse Quality)
+      window.FolioStudio && (window.FolioStudio.enrichExistingPageWithAi = async function(bookId, contentIdx, opts = {}) {
         const bookObj = FolioLibraryState.loadLocalBook(bookId);
         const page = bookObj?.pages?.[contentIdx];
         if (!bookObj || !page) return;
         const isPdf = bookObj.meta?.bookType === 'pdf';
         const meta = bookObj.meta;
-        const isChinese = meta.language === 'zh';
+        const tmpInit = document.createElement('div');
+        tmpInit.innerHTML = page.proseHtml || '';
+        const isChinese = meta.language === 'zh' || /[\u4e00-\u9fff]{10,}/.test(tmpInit.textContent || '');
+        if (isChinese && meta.language !== 'zh') meta.language = 'zh';
         const needTranslation = !isChinese || Boolean(meta.translateDefaultToEn);
         const targetTransLang = isChinese ? 'English' : 'Traditional Chinese (繁體中文)';
+        const customHl = opts.customHighlights || { words: [], sentences: [] };
 
-        let pdfImgBase64 = '';
-        if (isPdf) {
-          const pdfDoc = FolioPdfSession.docs.get(bookId);
-          if (!pdfDoc) {
-            showToast('請先選取本機 PDF 檔案，再執行 AI 頁面解析');
-            return;
-          }
-          const pdfPage = await pdfDoc.getPage(contentIdx + 1);
-          const vp = pdfPage.getViewport({ scale: 1.8 });
-          const off = document.createElement('canvas');
-          off.width = Math.round(vp.width);
-          off.height = Math.round(vp.height);
-          await pdfPage.render({ canvasContext: off.getContext('2d'), viewport: vp }).promise;
-          pdfImgBase64 = off.toDataURL('image/jpeg', 0.88).split(',')[1];
+        if (isPdf && !FolioPdfSession.docs.get(bookId)) {
+          showToast('請先選取本機 PDF 檔案，再執行 AI 頁面解析');
+          return;
         }
 
         enqueueTrackedTask({
           bookTitle: meta.title,
           folio: `AI 解析 P.${page.folio}`,
-          stageLabel: isPdf ? '辨識 PDF 自由區塊與轉錄中...' : '建立 EPUB 本頁深度編註與翻譯中...',
+          stageLabel: isPdf ? '對齊 PDF 幾何區塊與句級轉錄中...' : '接收 EPUB 原文與建立多維度四階段解析中...',
           run: async (setProgress) => {
             let plainProse = '';
             let blocksOut = [];
             let proseTokensAll = [];
             let transTokensAll = [];
+            let isChineseRuntime = isChinese;
 
             if (isPdf) {
-              setProgress('Stage 1/3：辨識 PDF 各自由文字塊座標與翻譯...', 26);
-              const pdfPrompt = `請辨識這張 PDF 書頁圖片中的所有文字區塊（包含正文段落、標題、以及圖表旁文字／圖說），為每個區塊提供精準的正規化座標 bbox: [ymin, xmin, ymax, xmax]（0 到 1000 整數）。
+              const pdfDoc = FolioPdfSession.docs.get(bookId);
+              const pdfPage = await pdfDoc.getPage(contentIdx + 1);
+              const pdfjs = await FolioPdfSession.ensurePdfJs();
+              const exactHints = await extractPdfExactBlockHints(pdfPage, pdfjs);
+              const vp = pdfPage.getViewport({ scale: 1.8 });
+              const off = document.createElement('canvas');
+              off.width = Math.round(vp.width);
+              off.height = Math.round(vp.height);
+              await pdfPage.render({ canvasContext: off.getContext('2d'), viewport: vp }).promise;
+              const pdfImgBase64 = off.toDataURL('image/jpeg', 0.88).split(',')[1];
+
+              setProgress('Stage 1/4：精準對齊 PDF 原文區塊與句級切詞...', 22);
+              if (exactHints.length) {
+                const exactPrompt = `這張圖片是《${meta.title}》的 PDF 頁面，我已透過 pdf.js 精確抽取出各文字區塊與座標：
+${JSON.stringify(exactHints.map(h => ({ id: h.id, order: h.order, bbox: h.bbox, text: h.text })))}
+請原封不動保留每個區塊的 id 與 bbox，並將每個區塊的 text 切分為「單句或短子句」（約 8~20 字一個 token，勿把整段包成同一個 id），同時附上嚴格對應的 ${targetTransLang} 翻譯。
 嚴格回傳 JSON：
-{
-  "blocks": [
-    {
-      "id": "b1",
-      "order": 1,
-      "kind": "prose|heading|figure_text|caption",
-      "bbox": [100, 80, 320, 900],
-      "proseTokens": [{"id":"b1_t1","text":"原文詞組","paragraphEnd":true}],
-      "transTokens": ${needTranslation ? `[{"id":"b1_t1","text":"${targetTransLang}翻譯","paragraphEnd":true}]` : '[]'}
-    }
-  ]
-}`;
-              const s1 = await callGeminiResilient(pdfPrompt, [pdfImgBase64], 0.15, { deepMode: true });
-              blocksOut = Array.isArray(s1.blocks) ? s1.blocks : [];
+{"blocks":[{"id":"b1","order":1,"kind":"prose|heading|figure_text|caption","bbox":[0,0,0,0],"proseTokens":[{"id":"b1_t1","text":"短句1","paragraphEnd":false}],"transTokens":${needTranslation ? '[{"id":"b1_t1","text":"對應翻譯","paragraphEnd":false}]' : '[]'}}]}`;
+                const s1 = await callGeminiResilient(exactPrompt, [pdfImgBase64], 0.15, { deepMode: true });
+                const hintMap = new Map(exactHints.map(h => [h.id, h]));
+                blocksOut = (Array.isArray(s1.blocks) ? s1.blocks : exactHints).map((b, bi) => {
+                  const origHint = hintMap.get(b.id) || exactHints[bi];
+                  const rawPToks = (Array.isArray(b.proseTokens) && b.proseTokens.length)
+                    ? b.proseTokens
+                    : [{ id: `b${bi}_t0`, text: origHint?.text || b.text || '', paragraphEnd: true }];
+                  const paired = splitLongPairedTokens(rawPToks, b.transTokens || []);
+                  return Object.assign({}, b, {
+                    bbox: origHint ? origHint.bbox : b.bbox,
+                    proseTokens: paired.proseTokens,
+                    transTokens: paired.transTokens
+                  });
+                });
+              } else {
+                const pdfPrompt = `請辨識這張掃描 PDF 書頁圖片中的所有文字區塊，提供準確覆蓋全頁 0~1000 座標的 bbox: [ymin, xmin, ymax, xmax]（請注意頁首與頁尾實際垂直座標，勿全部壓縮偏上方），並將 proseTokens 切分為「單句或短子句」。回傳 JSON：{"blocks":[{"id":"b1","order":1,"kind":"prose|heading|figure_text|caption","bbox":[100,80,320,900],"proseTokens":[{"id":"b1_t1","text":"短句1","paragraphEnd":true}],"transTokens":${needTranslation ? `[{"id":"b1_t1","text":"${targetTransLang}翻譯","paragraphEnd":true}]` : '[]'}}]}`;
+                const s1 = await callGeminiResilient(pdfPrompt, [pdfImgBase64], 0.15, { deepMode: true });
+                blocksOut = (Array.isArray(s1.blocks) ? s1.blocks : []).map((b, bi) => {
+                  const rawPToks = (Array.isArray(b.proseTokens) && b.proseTokens.length)
+                    ? b.proseTokens
+                    : (b.text ? [{ id: `b${bi}_t0`, text: b.text, paragraphEnd: true }] : []);
+                  const paired = splitLongPairedTokens(rawPToks, b.transTokens || []);
+                  return Object.assign({}, b, { proseTokens: paired.proseTokens, transTokens: paired.transTokens });
+                });
+              }
               blocksOut.forEach(b => {
                 proseTokensAll.push(...(b.proseTokens || []));
                 transTokensAll.push(...(b.transTokens || []));
               });
               plainProse = proseTokensAll.map(t => t.text).join(' ');
             } else {
-              const tmp = document.createElement('div');
-              tmp.innerHTML = page.proseHtml || '';
-              plainProse = tmp.textContent || '';
-              if (needTranslation && plainProse.trim()) {
-                setProgress('Stage 1/3：生成本頁雙語詞組對照翻譯...', 26);
-                const trRes = await callGeminiResilient(`書籍：《${meta.title}》（${meta.author}）。請將以下文段依既有分段結構切為詞組並附上${targetTransLang}對照翻譯：\n"""${plainProse.slice(0, 3500)}"""\n回傳 JSON：{"proseTokens":[{"id":"t1","text":"...","paragraphEnd":false}],"transTokens":[{"id":"t1","text":"...","paragraphEnd":false}]}`, [], 0.15, { deepMode: true });
-                proseTokensAll = trRes.proseTokens || [];
-                transTokensAll = trRes.transTokens || [];
+              plainProse = (tmpInit.textContent || '').replace(/\s+/g, ' ').trim();
+              setProgress(`Stage 1/4：已接收本頁原文 (${plainProse.length} 字)，切分句級對照...`, 22, `【接收原文預覽 (${plainProse.length} 字)】\n${plainProse.slice(0, 280)}${plainProse.length > 280 ? '...' : ''}`);
+              if (needTranslation && plainProse) {
+                const trRes = await callGeminiResilient(`書籍：《${meta.title}》（${meta.author}）。請將以下文段依既有分段結構切為「單句或短子句」（約 8~20 字為一個 token，不可整段包成一個 token），並附上嚴格一一對應的 ${targetTransLang} 翻譯：\n"""${plainProse.slice(0, 3500)}"""\n回傳 JSON：{"proseTokens":[{"id":"t1","text":"短句1","paragraphEnd":false}],"transTokens":[{"id":"t1","text":"短句1翻譯","paragraphEnd":false}]}`, [], 0.15, { deepMode: true });
+                const paired = splitLongPairedTokens(trRes.proseTokens || [], trRes.transTokens || []);
+                proseTokensAll = paired.proseTokens;
+                transTokensAll = paired.transTokens;
               }
             }
 
-            setProgress('Stage 2/3：深度篩選詞彙四階註釋...', 52);
-            const s2a = await callGeminiResilient(`書籍：《${meta.title}》（${meta.author}）。本頁原文：\n"""${plainProse.slice(0, 2600)}"""\n選出 3~5 個最值得剖析之詞彙，回傳 JSON：{"lexiconTargets":[{"key":"w1","surfaceWord":"原文拼寫"}]}`, [], 0.15, { deepMode: true });
+            if (/[\u4e00-\u9fff]{10,}/.test(plainProse)) isChineseRuntime = true;
+            setProgress(`Stage 2a/4：篩選詞彙標的（含自選 ${customHl.words.length} 詞）...`, 36, `【接收原文預覽 (${plainProse.length} 字)】\n${plainProse.slice(0, 260)}...`);
+
+            const s2a = await callGeminiResilient(`書籍：《${meta.title}》（${meta.author}）。本頁原文：\n"""${plainProse.slice(0, 2600)}"""\n讀者自選黃筆詞彙：${JSON.stringify(customHl.words)}\n請完整保留所有自選詞彙，若不足則補選至 4~6 個最具文化／字義／修辭深度之詞彙。回傳 JSON：{"lexiconTargets":[{"key":"w1","surfaceWord":"原文拼寫"}]}`, [], 0.15, { deepMode: true });
+            const lexTargets = Array.isArray(s2a.lexiconTargets) ? s2a.lexiconTargets : [];
+            customHl.words.forEach((cw, ci) => {
+              if (cw && !lexTargets.some(t => String(t.surfaceWord || '').toLowerCase() === cw.toLowerCase())) {
+                lexTargets.push({ key: `cw${ci}`, surfaceWord: cw });
+              }
+            });
+
             const lexiconMap = {};
-            for (let i = 0; i < (s2a.lexiconTargets || []).slice(0, 5).length; i++) {
-              const t = s2a.lexiconTargets[i];
+            for (let i = 0; i < lexTargets.length; i++) {
+              const t = lexTargets[i];
+              const wordIsZh = isChineseRuntime || /[\u4e00-\u9fff]/.test(t.surfaceWord);
+              setProgress(`Stage 2b/4 (${i + 1}/${lexTargets.length})：查證「${t.surfaceWord}」...`, 38 + Math.round(((i + 1) / Math.max(1, lexTargets.length)) * 16));
               const gRes = await callGeminiGrounded(
-                `查證「${t.surfaceWord}」（排除《${meta.title}》）於經典文學或權威詞典中的 100% 逐字原句用例與詞源：`,
-                (facts) => `整理「${t.surfaceWord}」四階註釋，無法確認原句時 citeOrig 填「無法確認真實原句」。核對資料：\n${facts || ''}\nJSON：{"zhWord":"繁中詞義","enDef":"簡明英文釋義","enDefZh":"enDef繁中翻譯","etym":"詞源路徑","etymZh":"詞性","etymGrammar":"字根文法分析","citeOrig":"真實原句或無法確認真實原句","citeZh":"對應中文","citeSource":"出處","citeContext":"背景"}`,
+                wordIsZh
+                  ? `請在教育部《重編國語辭典修訂本》(dict.revised.moe.edu.tw)、《漢典》(zdic.net)、維基文庫 (zh.wikisource.org) 或《中國哲學書電子化計劃》(ctext.org) 查詢「${t.surfaceWord}」（排除《${meta.title}》本身）的完整詞義、歷代流變，以及僅限西元 2000 年前之真實逐字原句典故（找不到完整逐字原句請寫 NO_VERIFIED_QUOTE，不可編造）。`
+                  : `在《${meta.title}》（${meta.author}）語境下查證「${t.surfaceWord}」（排除《${meta.title}》）於經典文學或權威詞典中的 100% 逐字原句用例與詞源（無法確認則寫 NO_VERIFIED_QUOTE）：`,
+                (facts) => wordIsZh
+                  ? `整理「${t.surfaceWord}」四階中文註釋（citeOrig / cite2Orig 必須逐字照抄實查結果中出現的古籍或民國前名著原句；若實查寫 NO_VERIFIED_QUOTE 或無逐字原句，必須留空字串 ""，嚴禁自創或寫「無法確認」）。資料：\n${facts || ''}\nJSON：{"zhAllMeanings":"1.漢字全詞義","enDef":"2.英文對應字詞與簡明解說","enDefZh":"英文解說繁中翻譯","citeOrig":"3.實查確認之典故1原句或空字串\"\"","citeZh":"典故1白話翻譯","citeSource":"出處與作者","evolutionOrCite2":"4.歷代語義流變史（實事求是）","cite2Orig":"實查確認之典故2原句或空字串\"\"","cite2Zh":"典故2翻譯","cite2Source":"典故2出處"}`
+                  : `整理「${t.surfaceWord}」四階註釋（無實查逐字原句則 citeOrig 填 ""）。核對資料：\n${facts || ''}\nJSON：{"zhWord":"繁中詞義","enDef":"簡明英文釋義","enDefZh":"enDef繁中翻譯","etym":"詞源路徑","etymZh":"詞性","etymGrammar":"字根文法分析","citeOrig":"實查確認原句或空字串\"\"","citeZh":"對應中文","citeSource":"出處","citeContext":"背景"}`,
                 0.15,
                 { deepMode: true }
               );
               const lk = `p${contentIdx}_` + String(t.key || ('w' + i)).replace(/[^a-zA-Z0-9_]/g, '');
-              lexiconMap[lk] = Object.assign({ surfaceWord: t.surfaceWord, sources: gRes.sources || [] }, gRes.data);
+              lexiconMap[lk] = verifyAndCleanLexiconEntry(
+                Object.assign({ surfaceWord: t.surfaceWord, zhWord: gRes.data.zhWord || gRes.data.zhAllMeanings || '', sources: gRes.sources || [] }, gRes.data),
+                gRes.rawSearchText || '',
+                t.surfaceWord
+              );
             }
 
-            setProgress('Stage 3/3：撰寫深度跨學科編註與視覺圖表...', 76);
-            const s3a = await callGeminiResilient(`書籍：《${meta.title}》（${meta.author}）。本頁原文：\n"""${plainProse.slice(0, 2600)}"""\n規劃 3 則冷靜嚴謹之學術編註，回傳 JSON：{"proposals":[{"key":"n1","anchorPhrase":"原文2-5字","category":"allusion|nuance|association|author_era","topic":"主題"}]}`, [], 0.22, { deepMode: true });
+            setProgress('Stage 3a/4：規劃彼此獨立不重疊的多維度考古編註...', 58);
+            const s3a = await callGeminiResilient(`書籍：《${meta.title}》（${meta.author}，背景：${meta.bookIntro || ''}）。
+本頁原文：
+"""${plainProse.slice(0, 2600)}"""
+讀者自選青筆句段：${JSON.stringify(customHl.sentences)}
+
+請規劃彼此主題**完全不同、維度互補**的深度編註（嚴禁三則主題雷同；每條自選青筆句段都須納入，不足 3 則時補滿 3 則且橫跨以下不同切面）：
+1. 維度 A（allusion）：物質文化／地理建築／民俗生活史或自然現象實證考據（例如特定地名、器物、街巷、動植物之歷史真實面貌）
+2. 維度 B（author_era 或 association）：作者生平真實經歷、寫作時代社會脈絡、或與他書之跨作品精神呼應
+3. 維度 C（nuance 或 grammar_etymology）：敘事視角／文字修辭／方言俗語肌理或物理時間空間比例分析
+嚴禁離題聯想無關的現代工程標準或技術規範！
+回傳 JSON：{"proposals":[{"key":"n1","anchorPhrase":"本頁原文中確實存在的2-5字片段","category":"allusion|nuance|association|author_era|grammar_etymology","topic":"具體且與其他則完全不重複的考據主題"}]}`, [], 0.25, { deepMode: true });
+
+            const proposals = Array.isArray(s3a.proposals) ? s3a.proposals : [];
             const compiledNotes = [];
-            for (let i = 0; i < (s3a.proposals || []).slice(0, 3).length; i++) {
-              const pr = s3a.proposals[i];
+            for (let i = 0; i < proposals.length; i++) {
+              const pr = proposals[i];
+              setProgress(`Stage 3b/4 (${i + 1}/${proposals.length})：實查並審稿「${pr.topic}」...`, 62 + Math.round(((i + 1) / Math.max(1, proposals.length)) * 28));
               const gRes = await callGeminiGrounded(
-                `針對《${meta.title}》（${meta.author}）主題「${pr.topic}」查證史實年份與科學定義：`,
-                (facts) => `撰寫節制精確之編註正文（禁止戲劇化臆測與錯誤科學類比）。實查資料：\n${facts || ''}\nJSON：{"enHead":"NOTE · ","zhHead":"標題","body":"190-260字繁體中文"}`,
+                `針對書籍《${meta.title}》（${meta.author}）原句片段「${pr.anchorPhrase || ''}」與主題「${pr.topic}」，嚴格查證該作品年代背景下的真實歷史、地理、民俗或科學事實（若出現無關的現代軟體／工程／檔案技術規範請完全排除）：`,
+                (facts) => `撰寫節制精確、具博物學冷靜機智的編註正文（緊扣《${meta.title}》，嚴禁戲劇化腦補、嚴禁與本頁其他編註重複主題）。實查資料：\n${facts || ''}\nJSON：{"enHead":"NOTE · ","zhHead":"4-9字精煉標題","body":"200-270字繁體中文深度編註"}`,
                 0.2,
                 { deepMode: true }
               );
-              const vis = await callGeminiResilient(`檢視定稿決定是否需要圖表（僅用真實數字/時間軸，否則 {"hasVisual":false}）：${gRes.data.zhHead}\n${gRes.data.body}\nJSON：{"hasVisual":true|false,"type":"hud|swiss","code":"FIG","svg":"<svg class='hud-diagram' viewBox='0 0 160 64' fill='none'>...</svg>","metrics":[{"val":"...","lbl":"..."}],"rows":[{"label":"...","val":"...","pct":80,"color":"red"}]}`, [], 0.15, { deepMode: true });
+              const audited = await callGeminiResilient(`複核以下編註草稿是否緊扣《${meta.title}》（${meta.author}）語境，刪除任何離題現代技術規範噪音、過度戲劇化臆測與錯誤科學類比：\n標題：${gRes.data.zhHead || pr.topic}\n草稿：${gRes.data.body || ''}\n實查資料：${(gRes.rawSearchText || '').slice(0, 1500)}\n回傳 JSON：{"enHead":"${escapeHtml(gRes.data.enHead || 'NOTE · ')}","zhHead":"定稿標題","body":"複核定稿正文"}`, [], 0.15, { deepMode: true });
+              const finalNoteText = audited?.body ? audited : gRes.data;
+
+              const vis = await callGeminiResilient(`檢視定稿決定是否需要圖表（僅用真實數字/時間軸/地理路徑，否則 {"hasVisual":false}）：${finalNoteText.zhHead}\n${finalNoteText.body}\nJSON：{"hasVisual":true|false,"type":"hud|swiss","code":"FIG","svg":"<svg class='hud-diagram' viewBox='0 0 160 66' fill='none'>...</svg>","metrics":[{"val":"...","lbl":"..."}],"rows":[{"label":"...","val":"...","pct":80,"color":"red"}]}`, [], 0.15, { deepMode: true });
               const nk = `p${contentIdx}_note_${i}`;
-              const built = buildStyledNoteObject(vis?.hasVisual ? { key: nk, category: pr.category, type: vis.type === 'swiss' ? 'swiss' : 'hud', title: gRes.data.zhHead, code: vis.code || 'FIG', svg: vis.svg || '', metrics: vis.metrics || [], rows: vis.rows || [], note: gRes.data.body } : { key: nk, category: pr.category, type: 'classical', enHead: gRes.data.enHead || 'NOTE · ', zhHead: gRes.data.zhHead, body: gRes.data.body });
+              const built = buildStyledNoteObject(vis?.hasVisual ? { key: nk, category: pr.category, type: vis.type === 'swiss' ? 'swiss' : 'hud', title: finalNoteText.zhHead, code: vis.code || 'FIG', svg: vis.svg || '', metrics: vis.metrics || [], rows: vis.rows || [], note: finalNoteText.body } : { key: nk, category: pr.category, type: 'classical', enHead: finalNoteText.enHead || 'NOTE · ', zhHead: finalNoteText.zhHead, body: finalNoteText.body });
               built.key = nk;
               built.quote = pr.anchorPhrase;
               built.sources = gRes.sources || [];
@@ -14933,11 +16113,11 @@ ${plainProse}
             }
 
             if (isPdf && blocksOut.length) {
-              page.pdfBlocks = blocksOut.map(b => ({
-                id: b.id,
-                order: b.order,
+              page.pdfBlocks = blocksOut.map((b, bi) => ({
+                id: b.id || `b_${bi}`,
+                order: b.order || bi + 1,
                 kind: b.kind || 'prose',
-                bbox: b.bbox,
+                bbox: Array.isArray(b.bbox) && b.bbox.length === 4 ? b.bbox : [80 + bi * 110, 80, 170 + bi * 110, 920],
                 proseHtml: compileInteractiveProseHtml(b.proseTokens || [], lexiconMap, compiledNotes),
                 translationHtml: needTranslation ? compileTranslationHtml(b.transTokens || []) : ''
               }));
@@ -14965,12 +16145,162 @@ ${plainProse}
                 pageIndex: contentIdx,
                 patch: { proseHtml: page.proseHtml, translationHtml: page.translationHtml, pdfBlocks: page.pdfBlocks || [], lexicon: page.lexicon, notes: page.notes }
               }).catch(() => {});
+              FolioCloud.post('replaceBookPages', { bookId, pages: bookObj.pages }).catch(() => {});
             }
-            setProgress('已完成本頁解析！', 100);
-            await loadBookIntoReader(bookId, contentIdx, { skipCloud: true });
+            setProgress('已完成本頁四階段深度解析！', 100);
+            if (!opts.skipReload) {
+              await loadBookIntoReader(bookId, contentIdx, { skipCloud: true });
+            }
             showToast(`第 ${page.folio} 頁已完成 AI 編註與詞彙解析！`);
           }
         });
+      });
+
+      // Batch Page Range Continuous Parse Wiring
+      document.getElementById('btn-open-batch-parse')?.addEventListener('click', () => {
+        const bookId = FolioLibraryState.activeBookId;
+        const bk = bookId ? FolioLibraryState.loadLocalBook(bookId) : null;
+        if (!bk || !bk.pages?.length) {
+          showToast('請先開啟一本書籍');
+          return;
+        }
+        const info = getCurrentContentPageInfo();
+        const curP = (info.contentIdx ?? 0) + 1;
+        document.getElementById('bp-start-page').value = String(curP);
+        document.getElementById('bp-start-page').max = String(bk.pages.length);
+        document.getElementById('bp-end-page').value = String(Math.min(bk.pages.length, curP + 2));
+        document.getElementById('bp-end-page').max = String(bk.pages.length);
+        openStudioModal('batch-parse-modal');
+      });
+
+      document.getElementById('btn-start-batch-parse')?.addEventListener('click', async () => {
+        const bookId = FolioLibraryState.activeBookId;
+        const bk = bookId ? FolioLibraryState.loadLocalBook(bookId) : null;
+        if (!bk || !bk.pages?.length) return;
+        const sP = Math.max(1, Number(document.getElementById('bp-start-page').value) || 1);
+        const eP = Math.min(bk.pages.length, Math.max(sP, Number(document.getElementById('bp-end-page').value) || sP));
+        const skipDone = Boolean(document.getElementById('bp-skip-done')?.checked);
+        closeStudioModal('batch-parse-modal');
+
+        let count = 0;
+        for (let pNum = sP; pNum <= eP; pNum++) {
+          const pg = bk.pages[pNum - 1];
+          const alreadyDone = Boolean((pg.notes && pg.notes.length) || pg.translationHtml);
+          if (skipDone && alreadyDone) continue;
+          count++;
+          await window.FolioStudio.enrichExistingPageWithAi(bookId, pNum - 1, { skipReload: pNum < eP });
+        }
+        if (count === 0) showToast('選定範圍內之頁面均已解析完成');
+        else showToast(`已將第 ${sP}～${eP} 頁（共 ${count} 頁）排入背景連續解析`);
+      });
+
+      // Single-Book & All-Books JSON Backup Export / Import
+      function triggerJsonDownload(filename, dataObj) {
+        const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      async function exportSingleBookById(bookId) {
+        if (!bookId) { showToast('請先選定一本書籍'); return; }
+        let bk = FolioLibraryState.loadLocalBook(bookId);
+        if (!bk && FolioVault.getGasUrl()) {
+          try { bk = (await FolioCloud.get('getBook', { bookId })).book; } catch (_) {}
+        }
+        if (!bk) { showToast('找不到該書完整資料'); return; }
+        const safeName = (bk.meta?.title || bookId).replace(/[\\/:*?"<>|]/g, '_');
+        triggerJsonDownload(`folio_book_${safeName}.json`, {
+          format: 'folio_single_book_v1',
+          exportedAt: new Date().toISOString(),
+          book: bk
+        });
+        showToast(`已匯出《${bk.meta?.title || bookId}》完整備份`);
+      }
+
+      document.getElementById('cov-export-book-btn')?.addEventListener('click', () => {
+        closeCovGearPopover();
+        exportSingleBookById(selectedShelfBookId);
+      });
+      document.getElementById('btn-export-current-book')?.addEventListener('click', () => {
+        exportSingleBookById(FolioLibraryState.activeBookId || selectedShelfBookId);
+      });
+
+      document.getElementById('btn-export-all-books')?.addEventListener('click', async () => {
+        showToast('正在打包全部書籍資料...');
+        const books = [];
+        for (const item of FolioLibraryState.index) {
+          let bk = FolioLibraryState.loadLocalBook(item.bookId);
+          if (!bk && FolioVault.getGasUrl()) {
+            try { bk = (await FolioCloud.get('getBook', { bookId: item.bookId })).book; } catch (_) {}
+          }
+          if (bk) books.push(bk);
+        }
+        const dateTag = new Date().toISOString().slice(0, 10);
+        triggerJsonDownload(`folio_all_books_backup_${dateTag}.json`, {
+          format: 'folio_all_books_v1',
+          exportedAt: new Date().toISOString(),
+          index: FolioLibraryState.index,
+          books
+        });
+        showToast(`已完成備份匯出（共 ${books.length} 本書籍）`);
+      });
+
+      document.getElementById('inp-import-backup-json')?.addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          const booksToRestore = parsed.format === 'folio_single_book_v1' && parsed.book
+            ? [parsed.book]
+            : (Array.isArray(parsed.books) ? parsed.books : (parsed.bookId && parsed.meta ? [parsed] : []));
+          if (!booksToRestore.length) throw new Error('備份檔格式不符或無書籍資料');
+
+          let restored = 0;
+          for (const bk of booksToRestore) {
+            if (!bk.bookId || !bk.meta) continue;
+            FolioLibraryState.unmarkDeletedId(bk.bookId);
+            FolioLibraryState.saveLocalBook(bk);
+            const idxEntry = {
+              bookId: bk.bookId,
+              title: bk.meta.title,
+              author: bk.meta.author,
+              year: bk.meta.year || '',
+              language: bk.meta.language || 'en',
+              bookType: bk.meta.bookType || '',
+              pdfFingerprint: bk.meta.pdfFingerprint || '',
+              coverUrl: bk.meta.coverUrl || '',
+              coverColor: bk.meta.coverColor || '#22295c',
+              coverSeed: bk.meta.coverSeed || hashStringToSeed(bk.bookId),
+              ribbonColor: bk.meta.ribbonColor || '#A62626',
+              ribbonEnabled: Boolean(bk.meta.ribbonEnabled),
+              totalPages: (bk.pages || []).length,
+              lastReadPageIndex: bk.meta.lastReadPageIndex || 0,
+              isCompleted: Boolean(bk.meta.isCompleted),
+              updatedAt: bk.meta.updatedAt || new Date().toISOString()
+            };
+            const pos = FolioLibraryState.index.findIndex(x => x.bookId === bk.bookId);
+            if (pos >= 0) FolioLibraryState.index[pos] = idxEntry;
+            else FolioLibraryState.index.push(idxEntry);
+            if (FolioVault.getGasUrl()) {
+              FolioCloud.post('createBook', { book: bk }).catch(() => {});
+            }
+            restored++;
+          }
+          FolioLibraryState.saveLocalCache();
+          if (typeof renderBookshelfGridFn === 'function') renderBookshelfGridFn(FolioLibraryState.index);
+          refreshCaptureBookDropdown();
+          showToast(`已成功匯入並還原 ${restored} 本書籍！`);
+        } catch (err) {
+          showToast('匯入還原失敗：' + err.message, 4000);
+        } finally {
+          e.target.value = '';
+        }
       });
 
       if (typeof renderBookshelfGridFn === 'function' && FolioLibraryState.index.length) {
