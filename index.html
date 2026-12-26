@@ -7284,7 +7284,7 @@
           const nq = norm(q);
           if (nq.length < 4) return false;
           if (!normSearch) return false;
-          const probeLen = /[\u4e00-\u9fff]/.test(nq) ? Math.min(8, nq.length) : Math.min(14, nq.length);
+          const probeLen = /[\u4e00-\u9fff]/.test(nq) ? Math.min(6, nq.length) : Math.min(12, nq.length);
           const midStart = Math.max(0, Math.floor((nq.length - probeLen) / 2));
           return normSearch.includes(nq.slice(0, probeLen)) || normSearch.includes(nq.slice(midStart, midStart + probeLen));
         };
@@ -7301,8 +7301,12 @@
           out.cite2Source = '';
         }
         if (isUnverifiedQuote(out.evolutionOrCite2)) out.evolutionOrCite2 = '';
+        if (!String(out.zhAllMeanings || '').trim() && String(out.zhWord || '').trim()) {
+          out.zhAllMeanings = out.zhWord;
+        }
         if (!String(out.zhWord || out.zhAllMeanings || '').trim()) {
-          out.zhWord = out.enDefZh || fallbackWord || '詞彙解析';
+          out.zhWord = out.enDefZh || fallbackWord || '詞彙釋義';
+          out.zhAllMeanings = out.zhWord;
         }
         return out;
       }
@@ -7350,6 +7354,12 @@
             rows.push({
               cls: 'row-3',
               html: `<span class="crescent-tick"></span>${cite1}${mkTierCollapse(rows.length + 1)}`
+            });
+          }
+          if (activeEntry.usageNuance && isUnverifiedQuote(activeEntry.citeOrig)) {
+            rows.push({
+              cls: 'row-3',
+              html: `<span class="crescent-tick"></span><span class="crescent-etym-detail" style="display:inline;margin-left:0;">${escapeHtml(activeEntry.usageNuance)}</span>${srcLink}${mkTierCollapse(rows.length + 1)}`
             });
           }
           if (activeEntry.evolutionOrCite2 && !isUnverifiedQuote(activeEntry.evolutionOrCite2)) {
@@ -9416,9 +9426,6 @@
       initDrawers();
       applyLeafLayout(0, false);
       ensureTtcFontLoaded();
-      if (isMobileViewport()) {
-        setActiveMobilePage(currentMobilePage);
-      }
 
       let resizeTimer;
       let wasMobile = isMobileViewport();
@@ -10497,9 +10504,11 @@
         pipePill.classList.add('is-minimized');
       });
 
-      function enqueueTrackedTask({ bookTitle, folio, stageLabel, run }) {
+      function enqueueTrackedTask({ bookId, pageIndex, bookTitle, folio, stageLabel, run }) {
         const task = {
           jobId: 'task_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          bookId: bookId || '',
+          pageIndex: typeof pageIndex === 'number' ? pageIndex : null,
           bookTitle: bookTitle || 'AI 作業',
           folio: folio || '',
           status: 'queued',
@@ -10548,11 +10557,26 @@
             <div class="pipeline-stage-txt">${escapeHtml(j.stageLabel || '排隊等候中')}</div>
             <div class="pipeline-bar-track"><div class="pipeline-bar-fill" style="width:${j.progressPct || 5}%;"></div></div>
             <div style="display:flex;justify-content:flex-end;gap:5px;margin-top:4px;">
+              ${j.bookId ? `<button class="studio-btn is-accent" type="button" data-jump-job="${j.jobId}" style="padding:2px 7px;font-size:9.5px;">前往此書 ↗</button>` : ''}
               ${j.previewLog ? `<button class="studio-btn" type="button" data-toggle-preview="${j.jobId}" style="padding:2px 7px;font-size:9.5px;">${isExp ? '收合生成內容 ▴' : '展開生成內容 ▾'}</button>` : ''}
               ${j.status === 'error' ? `<button class="studio-btn" type="button" data-retry-job="${j.jobId}" style="padding:2px 7px;font-size:9.5px;">重試</button>` : ''}
             </div>
             ${j.previewLog ? `<div class="pipeline-job-preview ${isExp ? 'is-open' : ''}">${escapeHtml(j.previewLog)}</div>` : ''}
           `;
+          const jumpBtn = card.querySelector(`[data-jump-job="${j.jobId}"]`);
+          if (jumpBtn) {
+            jumpBtn.addEventListener('click', async () => {
+              pipeDrawer.classList.remove('is-open');
+              if (coverShowcaseOpen) closeCoverShowcaseToShelf();
+              if (bookshelfOpen) toggleBookshelf(false);
+              const targetP = typeof j.resultPageIndex === 'number' ? j.resultPageIndex : (typeof j.pageIndex === 'number' ? j.pageIndex : null);
+              try {
+                await loadBookIntoReader(j.bookId, targetP, { skipCloud: true });
+              } catch (err) {
+                showToast('跳轉失敗：' + err.message);
+              }
+            });
+          }
           const prevBtn = card.querySelector(`[data-toggle-preview="${j.jobId}"]`);
           if (prevBtn) {
             prevBtn.addEventListener('click', () => {
@@ -10747,48 +10771,56 @@
         }
 
         const probeKey = FolioVault.getNextKey();
-        const modelChain = await getSmartModelChain(probeKey, deepMode);
+        const rawChain = await getSmartModelChain(probeKey, deepMode);
+        const searchModels = Array.from(new Set(['gemini-2.5-flash', 'gemini-2.5-pro', ...rawChain])).slice(0, 5);
         const searchTimeout = deepMode ? 45000 : 24000;
         let groundedText = '';
         let verifiedSources = [];
 
-        for (const model of modelChain.slice(0, 6)) {
-          const key = FolioVault.getNextKey();
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
-          const runSearch = async (useThinking) => {
-            const ctrl = new AbortController();
-            const timer = setTimeout(() => ctrl.abort(), searchTimeout);
-            const genCfg = { temperature: 0.15 };
-            if (useThinking && /(2\.5|3-|pro|4-|hydrogen|carbon)/i.test(model) && !/lite/i.test(model)) {
-              genCfg.thinkingConfig = { thinkingBudget: 3072 };
-            }
-            const res = await fetch(url, {
-              method: 'POST',
-              signal: ctrl.signal,
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{ role: 'user', parts: [{ text: researchPrompt }] }],
-                tools: [{ google_search: {} }],
-                generationConfig: genCfg
-              })
-            });
-            clearTimeout(timer);
-            return res;
-          };
-          try {
-            let res = await runSearch(deepMode);
-            if (res.status === 400 && deepMode) res = await runSearch(false);
-            if (!res.ok) continue;
-            const d = await res.json();
-            const cand = d.candidates?.[0];
-            groundedText = (cand?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('\n').trim();
-            const chunks = cand?.groundingMetadata?.groundingChunks || [];
-            verifiedSources = chunks
-              .filter(c => c.web && c.web.uri)
-              .map(c => ({ title: c.web.title || '查證來源', url: c.web.uri }))
-              .slice(0, 5);
-            if (groundedText) break;
-          } catch (_) {}
+        outerSearch: for (const model of searchModels) {
+          const maxK = Math.min(keys.length, 3);
+          for (let kTry = 0; kTry < maxK; kTry++) {
+            const key = FolioVault.getNextKey();
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+            const runSearch = async (useThinking) => {
+              const ctrl = new AbortController();
+              const timer = setTimeout(() => ctrl.abort(), searchTimeout);
+              const genCfg = { temperature: 0.15 };
+              if (useThinking && /2\.5/i.test(model) && !/lite/i.test(model)) {
+                genCfg.thinkingConfig = { thinkingBudget: 2048 };
+              }
+              const res = await fetch(url, {
+                method: 'POST',
+                signal: ctrl.signal,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ role: 'user', parts: [{ text: researchPrompt }] }],
+                  tools: [{ google_search: {} }],
+                  generationConfig: genCfg
+                })
+              });
+              clearTimeout(timer);
+              return res;
+            };
+            try {
+              let res = await runSearch(deepMode);
+              if (res.status === 400 && deepMode) res = await runSearch(false);
+              if (res.status === 429) {
+                FolioVault.markRateLimited(key, 40);
+                continue;
+              }
+              if (!res.ok) break;
+              const d = await res.json();
+              const cand = d.candidates?.[0];
+              groundedText = (cand?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('\n').trim();
+              const chunks = cand?.groundingMetadata?.groundingChunks || [];
+              verifiedSources = chunks
+                .filter(c => c.web && c.web.uri)
+                .map(c => ({ title: c.web.title || '查證來源', url: c.web.uri }))
+                .slice(0, 5);
+              if (groundedText) break outerSearch;
+            } catch (_) {}
+          }
         }
 
         const formattedJson = await callGeminiResilient(
@@ -11271,7 +11303,7 @@
             progressPct: 28 + prefixProgress
           });
 
-          const stage2aPrompt = `書籍：《${meta.title}》（作者：${meta.author}，語言：${meta.language}）。
+          const stage2aPrompt = `書籍：《${meta.title}》（作者：${meta.author}，語言：${isChineseEffective ? 'zh' : meta.language}）。
 本頁原文：
 """
 ${chunkProse}
@@ -11279,19 +11311,22 @@ ${chunkProse}
 讀者黃筆劃記單字：${JSON.stringify(s1.highlightedWords || [])}
 讀者青筆劃記句段：${JSON.stringify(s1.highlightedSentences || [])}
 
-請先「分類篩選」本頁值得建構四階註釋的單字（必須 **100% 完整納入** 讀者黃筆劃記的所有單字，不得遺漏任何一個；若黃筆劃記較少則再補選至總數 4~6 個）與 1~3 條關鍵句構解析標的。
+請先「分類篩選」：
+1. lexiconTargets：必須 **100% 完整納入** 讀者黃筆劃記的所有詞彙，若不足則補選對現代讀者而言生僻的字眼、舊詞、成語或專有名詞（至少 4~6 個）。
+2. grammarTargets：${isChineseEffective
+  ? '【中文嚴格門檻】僅當本頁「確實出現罕見古漢語倒裝、使動／意動用法、古今異義虛詞或特殊方言句式」且具有真正語言學考據價值時才填 1 條；一般現代白話文或尋常句子請務必回傳空陣列 []，絕勿硬湊語法分析！'
+  : '挑選 1~2 條確實有價值的關鍵句法或時態結構（若皆為尋常句式可回傳 []）。'}
 嚴格回傳單一 JSON：
 {
   "lexiconTargets": [
     { "key": "純英數camelCase識別碼", "surfaceWord": "本頁原文中確實存在的拼寫（大小寫不拘）" }
   ],
   "grammarTargets": [
-    { "key": "gram1", "anchorPhrase": "原文中確實存在的3~6字片段", "focus": "待解析的具體時態、修辭或句法重點" }
+    { "key": "gram1", "anchorPhrase": "原文中確實存在的3~6字片段", "focus": "待解析的具體特殊語法重點" }
   ]
 }`;
           const s2a = await callGeminiResilient(stage2aPrompt, [], 0.15, { deepMode: isDeep });
           const rawLexTargets = Array.isArray(s2a.lexiconTargets) ? s2a.lexiconTargets : [];
-          // Force-include ALL yellow-highlighted words so heavy highlighting is never silently truncated
           (s1.highlightedWords || []).forEach((hw, hi) => {
             const cleanHw = String(hw || '').trim();
             if (!cleanHw) return;
@@ -11300,7 +11335,7 @@ ${chunkProse}
             }
           });
           const lexTargets = rawLexTargets;
-          const gramTargets = Array.isArray(s2a.grammarTargets) ? s2a.grammarTargets.slice(0, 3) : [];
+          const gramTargets = Array.isArray(s2a.grammarTargets) ? s2a.grammarTargets.slice(0, isChineseEffective ? 1 : 2) : [];
 
           // ---------------- STAGE 2b: Per-Word Independent Verbatim Research ----------------
           const lexiconMap = {};
@@ -11329,13 +11364,14 @@ ${verifiedFacts ? `\n【檢索實查結果】:\n${verifiedFacts}\n` : ''}
 【反胡謅鐵律】：citeOrig / cite2Orig 必須「一字不差地照抄上方檢索實查結果中確實出現的原句」（僅限漢文化至西元 2000 年前）。若實查結果寫 NO_VERIFIED_QUOTE 或未包含完整逐字原句，citeOrig / citeZh / citeSource 必須全部填空字串 ""，絕對不可憑印象編造古詩文或作家作品！
 嚴格回傳 JSON：
 {
-  "zhAllMeanings": "1. 漢字語意解說（完整條列此詞的所有詞義，30-75字）",
-  "enDef": "2. 英文對應字詞（可多個）與簡明英文解說",
+  "zhAllMeanings": "1. 漢字語意解說（必填：先說明本頁語境確切含義，再完整條列此詞的所有字典詞義，45-95字）",
+  "enDef": "2. 英文對應字詞（列出2~3個精確英文單詞或片語）與簡明英文辨析解說",
   "enDefZh": "上述英文解說之繁體中文翻譯",
-  "citeOrig": "3. 僅從上方實查結果逐字照抄之典故1原句，否則留空字串\"\"",
+  "citeOrig": "3. 僅從上方實查結果逐字照抄之典故1原句（限漢文化至西元2000年前），無確切書證則留空字串\"\"",
   "citeZh": "典故1簡單白話文翻譯（無原句則留空\"\"）",
   "citeSource": "典故1出處與作者（無原句則留空\"\"）",
-  "evolutionOrCite2": "4. 此詞語的歷代語義流變或語用源流簡史（實事求是，不可編造書證，40-85字）",
+  "usageNuance": "當無法取得逐字古籍書證時，說明此詞的時代地域色彩、近義詞辨析與文化背景（45-85字）",
+  "evolutionOrCite2": "4. 此詞語的歷代語義流變史（從早期漢語用法至近代之演變脈絡，實事求是，50-95字）",
   "cite2Orig": "若另有一筆上方實查結果逐字照抄之典故2原句才填，否則留空\"\"",
   "cite2Zh": "典故2翻譯（無則留空\"\"）",
   "cite2Source": "典故2出處與作者（無則留空\"\"）"
@@ -11384,6 +11420,7 @@ ${verifiedFacts ? `\n【檢索核對結果】:\n${verifiedFacts}\n` : ''}
               citeOrig: wordData.citeOrig || '',
               citeZh: wordData.citeZh || '',
               citeSource: wordData.citeSource || '',
+              usageNuance: wordData.usageNuance || '',
               citeContext: wordData.citeContext || '',
               evolutionOrCite2: wordData.evolutionOrCite2 || '',
               cite2Orig: wordData.cite2Orig || '',
@@ -11428,23 +11465,23 @@ ${verifiedFacts ? `\n【檢索核對結果】:\n${verifiedFacts}\n` : ''}
 ${chunkProse}
 """
 讀者青筆劃記句段：${JSON.stringify(s1.highlightedSentences || [])}
-請擔任謹嚴的知識與人文編輯，規劃編註提案：
+請擔任謹嚴的歷史、民俗與跨學科檔案編輯，規劃本頁的知識考據編註提案：
 【重要規則】：
-1. **不可忽略任何讀者劃記**：每一條「青筆劃記句段」都必須分別對應 1 則獨立編註提案；若青筆劃記不足 3 則，再補充精采考據至至少 3 則。
-2. **嚴格緊扣本書時代與文史背景**：《${meta.title}》（${meta.author}），嚴禁離題聯想無關的現代工程規範、軟體標準或政府技術文件（例如看到「惠安館」必須考據北京城南會館史實，不可跑偏至任何現代檔案館技術規範）。
-3. **節制精準**：嚴禁過度戲劇化揣測與錯誤科學類比，嚴禁「瑞士排版」「HUD」「版型」等字眼。
+1. **不可忽略任何讀者劃記**：每一條「青筆劃記句段」都必須分別對應 1 則編註；此外，**凡本頁出現對現代讀者而言生僻的舊詞、古地名／會館機構名、傳統民俗制度、器物服飾或歷史掌故，皆須主動納入考據（共規劃 3~6 則互不重複的實質主題）**。
+2. **嚴格禁止空洞文學賞析**：${isChineseEffective ? '絕對不要給我寫「作者筆觸細膩」「展現角色內心波瀾」「運用白描對比」等文學鑑賞或讀後心得！若涉及文學評論，僅可引述「具名評論家或作者本人的真實書信／序跋自述」；其餘一律聚焦於「真實地理、歷史制度、民俗細節、名物構造或科學史實」。' : '聚焦可查證之歷史、科學、文化脈絡，避免空洞文學修辭讚嘆。'}
+3. **緊扣本書背景**：《${meta.title}》（${meta.author}），嚴禁離題聯想無關的現代工程規範或政府技術文件。
 
 嚴格回傳 JSON：
 {
   "proposals": [
     {
       "key": "prop1",
-      "anchorPhrase": "本頁原文中確實存在的2~5字片段",
+      "anchorPhrase": "本頁原文中確實存在的2~5字專有名詞、生僻詞或掌故片段",
       "category": "allusion|nuance|association|author_era|further_reading",
       "preferredType": "classical|hud|swiss",
       "diagramKind": "none|map|mindmap|dotplot|timeline|schematic|historical_data",
-      "topic": "緊扣《${meta.title}》語境的具體人文或科學考古主題",
-      "verifiedFactSeed": "將查證之真實年份、地理座標、科學定義或作者生平史實"
+      "topic": "緊扣《${meta.title}》語境的具體名物／地理／歷史／民俗考據主題",
+      "verifiedFactSeed": "將查證之真實年份、地理方位、制度規範、器物材質或作者生平史實"
     }
   ],
   "furtherReading": [
@@ -11658,6 +11695,7 @@ ${textRes.body || ''}
         await loadBookIntoReader(job.bookId, firstCreatedPageIdx);
         updateJob({
           status: 'done',
+          resultPageIndex: firstCreatedPageIdx,
           stageLabel: totalChunks > 1 ? `完成！已自動分為 ${totalChunks} 頁寫入書冊` : `完成！已加入第 ${baseFolioStr} 頁`,
           progressPct: 100
         });
@@ -15971,10 +16009,20 @@ ${plainProse}
           return;
         }
 
+        const prevPage = contentIdx > 0 ? bookObj.pages?.[contentIdx - 1] : null;
+        let prevTailTxt = '';
+        if (prevPage?.proseHtml) {
+          const prevDiv = document.createElement('div');
+          prevDiv.innerHTML = prevPage.proseHtml;
+          prevTailTxt = (prevDiv.textContent || '').replace(/\s+/g, ' ').trim().slice(-220);
+        }
+
         enqueueTrackedTask({
+          bookId,
+          pageIndex: contentIdx,
           bookTitle: meta.title,
           folio: `AI 解析 P.${page.folio}`,
-          stageLabel: isPdf ? '對齊 PDF 幾何區塊與句級轉錄中...' : '接收 EPUB 原文與建立多維度四階段解析中...',
+          stageLabel: isPdf ? '對齊 PDF 幾何區塊與句級轉錄中...' : '接收 EPUB 原文與建立深度考據解析中...',
           run: async (setProgress) => {
             let plainProse = '';
             let blocksOut = [];
@@ -16045,8 +16093,16 @@ ${JSON.stringify(exactHints.map(h => ({ id: h.id, order: h.order, bbox: h.bbox, 
             if (/[\u4e00-\u9fff]{10,}/.test(plainProse)) isChineseRuntime = true;
             setProgress(`Stage 2a/4：篩選詞彙標的（含自選 ${customHl.words.length} 詞）...`, 36, `【接收原文預覽 (${plainProse.length} 字)】\n${plainProse.slice(0, 260)}...`);
 
-            const s2a = await callGeminiResilient(`書籍：《${meta.title}》（${meta.author}）。本頁原文：\n"""${plainProse.slice(0, 2600)}"""\n讀者自選黃筆詞彙：${JSON.stringify(customHl.words)}\n請完整保留所有自選詞彙，若不足則補選至 4~6 個最具文化／字義／修辭深度之詞彙。回傳 JSON：{"lexiconTargets":[{"key":"w1","surfaceWord":"原文拼寫"}]}`, [], 0.15, { deepMode: true });
+            const s2a = await callGeminiResilient(`書籍：《${meta.title}》（${meta.author}）。
+前頁末段脈絡：${prevTailTxt || '無'}
+本頁原文：
+"""${plainProse.slice(0, 2800)}"""
+讀者自選黃筆詞彙：${JSON.stringify(customHl.words)}
+請完整保留所有自選詞彙，並額外補足至 5~7 個對現代讀者較為生僻、具時代地域色彩、成語或專有名詞的詞彙標的。
+${isChineseRuntime ? '（中文語境僅當確實出現極罕見古漢語倒裝／使動意動／特殊方言句法才選 1 條 grammarTargets，尋常句法一律留空陣列 []）' : ''}
+回傳 JSON：{"lexiconTargets":[{"key":"w1","surfaceWord":"原文拼寫"}],"grammarTargets":[]}`, [], 0.15, { deepMode: true });
             const lexTargets = Array.isArray(s2a.lexiconTargets) ? s2a.lexiconTargets : [];
+            const gramTargets = Array.isArray(s2a.grammarTargets) ? s2a.grammarTargets.slice(0, isChineseRuntime ? 1 : 2) : [];
             customHl.words.forEach((cw, ci) => {
               if (cw && !lexTargets.some(t => String(t.surfaceWord || '').toLowerCase() === cw.toLowerCase())) {
                 lexTargets.push({ key: `cw${ci}`, surfaceWord: cw });
@@ -16060,10 +16116,10 @@ ${JSON.stringify(exactHints.map(h => ({ id: h.id, order: h.order, bbox: h.bbox, 
               setProgress(`Stage 2b/4 (${i + 1}/${lexTargets.length})：查證「${t.surfaceWord}」...`, 38 + Math.round(((i + 1) / Math.max(1, lexTargets.length)) * 16));
               const gRes = await callGeminiGrounded(
                 wordIsZh
-                  ? `請在教育部《重編國語辭典修訂本》(dict.revised.moe.edu.tw)、《漢典》(zdic.net)、維基文庫 (zh.wikisource.org) 或《中國哲學書電子化計劃》(ctext.org) 查詢「${t.surfaceWord}」（排除《${meta.title}》本身）的完整詞義、歷代流變，以及僅限西元 2000 年前之真實逐字原句典故（找不到完整逐字原句請寫 NO_VERIFIED_QUOTE，不可編造）。`
+                  ? `請在教育部《重編國語辭典修訂本》(dict.revised.moe.edu.tw)、《漢典》(zdic.net)、維基文庫 (zh.wikisource.org) 或《中國哲學書電子化計劃》(ctext.org) 查詢「${t.surfaceWord}」（排除《${meta.title}》本身）的完整詞義、時代地域用法、歷代流變，以及僅限西元 2000 年前之真實逐字原句典故（找不到完整逐字原句請寫 NO_VERIFIED_QUOTE，不可編造）。`
                   : `在《${meta.title}》（${meta.author}）語境下查證「${t.surfaceWord}」（排除《${meta.title}》）於經典文學或權威詞典中的 100% 逐字原句用例與詞源（無法確認則寫 NO_VERIFIED_QUOTE）：`,
                 (facts) => wordIsZh
-                  ? `整理「${t.surfaceWord}」四階中文註釋（citeOrig / cite2Orig 必須逐字照抄實查結果中出現的古籍或民國前名著原句；若實查寫 NO_VERIFIED_QUOTE 或無逐字原句，必須留空字串 ""，嚴禁自創或寫「無法確認」）。資料：\n${facts || ''}\nJSON：{"zhAllMeanings":"1.漢字全詞義","enDef":"2.英文對應字詞與簡明解說","enDefZh":"英文解說繁中翻譯","citeOrig":"3.實查確認之典故1原句或空字串\"\"","citeZh":"典故1白話翻譯","citeSource":"出處與作者","evolutionOrCite2":"4.歷代語義流變史（實事求是）","cite2Orig":"實查確認之典故2原句或空字串\"\"","cite2Zh":"典故2翻譯","cite2Source":"典故2出處"}`
+                  ? `整理「${t.surfaceWord}」四階中文註釋（所有欄位皆須寫得扎實完整；僅 citeOrig / cite2Orig 必須逐字照抄實查結果，無實查逐字原句時直接留空字串 ""，嚴禁自創或寫「無法確認」）。資料：\n${facts || ''}\nJSON：{"zhAllMeanings":"1.漢字語意解說（必填：結合本頁語境與所有標準詞義，45-95字）","enDef":"2.英文對應字詞（2~3個）與簡明英文辨析解說","enDefZh":"英文解說繁中翻譯","citeOrig":"3.實查確認之典故1原句(漢文化至2000年前)或空字串\"\"","citeZh":"典故1白話翻譯","citeSource":"出處與作者","usageNuance":"當無逐字古籍書證時填寫：此詞的時代地域色彩、近義辨析與用法背景（45-85字）","evolutionOrCite2":"4.此詞語從早期漢語至近代的歷代語義流變史（實事求是，50-95字）","cite2Orig":"實查確認之典故2原句或空字串\"\"","cite2Zh":"典故2翻譯","cite2Source":"典故2出處"}`
                   : `整理「${t.surfaceWord}」四階註釋（無實查逐字原句則 citeOrig 填 ""）。核對資料：\n${facts || ''}\nJSON：{"zhWord":"繁中詞義","enDef":"簡明英文釋義","enDefZh":"enDef繁中翻譯","etym":"詞源路徑","etymZh":"詞性","etymGrammar":"字根文法分析","citeOrig":"實查確認原句或空字串\"\"","citeZh":"對應中文","citeSource":"出處","citeContext":"背景"}`,
                 0.15,
                 { deepMode: true }
@@ -16076,31 +16132,49 @@ ${JSON.stringify(exactHints.map(h => ({ id: h.id, order: h.order, bbox: h.bbox, 
               );
             }
 
-            setProgress('Stage 3a/4：規劃彼此獨立不重疊的多維度考古編註...', 58);
-            const s3a = await callGeminiResilient(`書籍：《${meta.title}》（${meta.author}，背景：${meta.bookIntro || ''}）。
+            setProgress('Stage 3a/4：全面掃描生僻詞、專有名詞與歷史掌故...', 58);
+            const s3a = await callGeminiResilient(`書籍：《${meta.title}》（${meta.author}，時代與背景：${meta.bookIntro || '依原文推斷'}）。
+前頁末段脈絡：${prevTailTxt || '無'}
 本頁原文：
-"""${plainProse.slice(0, 2600)}"""
+"""${plainProse.slice(0, 2800)}"""
 讀者自選青筆句段：${JSON.stringify(customHl.sentences)}
 
-請規劃彼此主題**完全不同、維度互補**的深度編註（嚴禁三則主題雷同；每條自選青筆句段都須納入，不足 3 則時補滿 3 則且橫跨以下不同切面）：
-1. 維度 A（allusion）：物質文化／地理建築／民俗生活史或自然現象實證考據（例如特定地名、器物、街巷、動植物之歷史真實面貌）
-2. 維度 B（author_era 或 association）：作者生平真實經歷、寫作時代社會脈絡、或與他書之跨作品精神呼應
-3. 維度 C（nuance 或 grammar_etymology）：敘事視角／文字修辭／方言俗語肌理或物理時間空間比例分析
-嚴禁離題聯想無關的現代工程標準或技術規範！
-回傳 JSON：{"proposals":[{"key":"n1","anchorPhrase":"本頁原文中確實存在的2-5字片段","category":"allusion|nuance|association|author_era|grammar_etymology","topic":"具體且與其他則完全不重複的考據主題"}]}`, [], 0.25, { deepMode: true });
+請擔任謹嚴的歷史、民俗與跨學科檔案編輯，規劃本頁編註提案（共 3~6 則，視本頁實質考據點密度而定，**寧實勿簡、每則主題完全獨立**）：
+【嚴格規則】：
+1. **優先涵蓋全頁考據點**：凡本頁出現對現代讀者而言生僻的舊詞、地名／會館機構名（如胡同、會館、舊學堂）、民俗禮儀、服飾器物、飲食貨幣、方言掌故或歷史事件，皆應主動提出考據；讀者自選青筆句段亦須全數納入。
+2. **嚴禁任何空洞文學分析**：${isChineseRuntime ? '絕對禁止寫「展現人物心境」「白描對比」「作者筆法細膩」等文學鑑賞或修辭心得！除非能直接引據具名學者／評論家或作者本人的真實書信序跋自述（category 標為 association），否則一律寫「真實地理、歷史制度、民俗規矩、名物構造或科學史實」。' : '聚焦可查證之歷史、科學、文化脈絡。'}
+3. **嚴禁離題聯想無關的現代工程標準或政府技術規範**！
+
+回傳 JSON：{"proposals":[{"key":"n1","anchorPhrase":"本頁原文中確實存在的2-5字專有名詞、生僻詞或掌故片段","category":"allusion|author_era|association|nuance","topic":"具體、具體年號／地名／名物導向且互不重複的考據主題"}]}`, [], 0.24, { deepMode: true });
 
             const proposals = Array.isArray(s3a.proposals) ? s3a.proposals : [];
             const compiledNotes = [];
+            if (gramTargets.length) {
+              const gramRes = await callGeminiResilient(`書籍：《${meta.title}》（${meta.author}）。本頁原文："""${plainProse.slice(0, 2400)}"""\n僅就以下確實具特殊語言學價值的句法標的撰寫簡實解析：\n${JSON.stringify(gramTargets)}\n回傳 JSON：{"grammarNotes":[{"key":"gram1","anchorPhrase":"原文片段","category":"grammar_etymology","type":"classical","enHead":"SYNTAX · ","zhHead":"句法源流","body":"100-150字實證解析"}]}`, [], 0.2, { deepMode: true });
+              (gramRes.grammarNotes || []).forEach((gn, gi) => {
+                const bGn = buildStyledNoteObject(gn);
+                bGn.key = `p${contentIdx}_gram_${gi}`;
+                bGn.quote = gn.anchorPhrase;
+                compiledNotes.push(bGn);
+              });
+            }
+
             for (let i = 0; i < proposals.length; i++) {
               const pr = proposals[i];
               setProgress(`Stage 3b/4 (${i + 1}/${proposals.length})：實查並審稿「${pr.topic}」...`, 62 + Math.round(((i + 1) / Math.max(1, proposals.length)) * 28));
               const gRes = await callGeminiGrounded(
-                `針對書籍《${meta.title}》（${meta.author}）原句片段「${pr.anchorPhrase || ''}」與主題「${pr.topic}」，嚴格查證該作品年代背景下的真實歷史、地理、民俗或科學事實（若出現無關的現代軟體／工程／檔案技術規範請完全排除）：`,
-                (facts) => `撰寫節制精確、具博物學冷靜機智的編註正文（緊扣《${meta.title}》，嚴禁戲劇化腦補、嚴禁與本頁其他編註重複主題）。實查資料：\n${facts || ''}\nJSON：{"enHead":"NOTE · ","zhHead":"4-9字精煉標題","body":"200-270字繁體中文深度編註"}`,
+                `針對書籍《${meta.title}》（${meta.author}）原句「${pr.anchorPhrase || ''}」與主題「${pr.topic}」，請以維基百科、歷史方志或權威史料查證其具體年代、地理位置、制度沿革、名物材質或真實掌故（若搜尋結果為無關之現代軟體／工程／檔案技術規範請完全捨棄）：`,
+                (facts) => `撰寫扎實豐富、充滿真實歷史地理與文化細節的編註正文（220~300 字繁體中文）。
+【硬性規定】：
+- 必須具體寫出年代、方位、形制、運作規矩或史料根據；
+- **絕對禁止空泛的文學賞析、心理揣測或「展現了……意境」等套話**；
+- 若實查資料出現與本書時代無關之現代技術規範噪音，完全捨棄不用；
+- 緊扣《${meta.title}》，不可與本頁其他編註重複。
+實查資料：\n${facts || ''}\nJSON：{"enHead":"NOTE · ","zhHead":"4-9字精煉標題","body":"220-300字繁體中文深度考據正文"}`,
                 0.2,
                 { deepMode: true }
               );
-              const audited = await callGeminiResilient(`複核以下編註草稿是否緊扣《${meta.title}》（${meta.author}）語境，刪除任何離題現代技術規範噪音、過度戲劇化臆測與錯誤科學類比：\n標題：${gRes.data.zhHead || pr.topic}\n草稿：${gRes.data.body || ''}\n實查資料：${(gRes.rawSearchText || '').slice(0, 1500)}\n回傳 JSON：{"enHead":"${escapeHtml(gRes.data.enHead || 'NOTE · ')}","zhHead":"定稿標題","body":"複核定稿正文"}`, [], 0.15, { deepMode: true });
+              const audited = await callGeminiResilient(`複核以下編註草稿：\n1. 若含有空洞文學賞析套話（如「生動刻畫」「情感真摯」「烘托氛圍」）或無關現代技術規範噪音，必須刪除改為具體史實或去蕪存菁；\n2. 核對年份、地名與物證是否準確無誤。\n標題：${gRes.data.zhHead || pr.topic}\n草稿：${gRes.data.body || ''}\n實查資料：${(gRes.rawSearchText || '').slice(0, 1800)}\n回傳 JSON：{"enHead":"${escapeHtml(gRes.data.enHead || 'NOTE · ')}","zhHead":"定稿標題","body":"複核定稿正文"}`, [], 0.15, { deepMode: true });
               const finalNoteText = audited?.body ? audited : gRes.data;
 
               const vis = await callGeminiResilient(`檢視定稿決定是否需要圖表（僅用真實數字/時間軸/地理路徑，否則 {"hasVisual":false}）：${finalNoteText.zhHead}\n${finalNoteText.body}\nJSON：{"hasVisual":true|false,"type":"hud|swiss","code":"FIG","svg":"<svg class='hud-diagram' viewBox='0 0 160 66' fill='none'>...</svg>","metrics":[{"val":"...","lbl":"..."}],"rows":[{"label":"...","val":"...","pct":80,"color":"red"}]}`, [], 0.15, { deepMode: true });
@@ -16303,6 +16377,9 @@ ${JSON.stringify(exactHints.map(h => ({ id: h.id, order: h.order, bbox: h.bbox, 
         }
       });
 
+      if (isMobileViewport()) {
+        setActiveMobilePage(currentMobilePage);
+      }
       if (typeof renderBookshelfGridFn === 'function' && FolioLibraryState.index.length) {
         renderBookshelfGridFn(FolioLibraryState.index);
       }
