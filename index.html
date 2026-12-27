@@ -3855,10 +3855,12 @@
     }
 
     /* Full-Screen Responsive Highlighter Studio (Desktop / Tablet / Mobile) */
-    #page-capture-modal {
+    #page-capture-modal,
+    #scan-pick-modal,
+    #epub-preselect-modal {
       padding: 0;
     }
-    #page-capture-modal .studio-modal.is-capture-fullscreen {
+    .studio-modal.is-capture-fullscreen {
       width: 100vw;
       height: 100dvh;
       max-width: 100vw;
@@ -3869,11 +3871,157 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      background: var(--desk-bg);
+      background: var(--page-left-bg);
     }
-    #page-capture-modal .studio-modal.is-capture-fullscreen::before,
-    #page-capture-modal .studio-modal.is-capture-fullscreen::after {
+    .studio-modal.is-capture-fullscreen::before,
+    .studio-modal.is-capture-fullscreen::after {
       display: none;
+    }
+    .scan-pick-viewport {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: clamp(16px, 3vh, 28px) clamp(16px, 6vw, 72px);
+      background: var(--page-left-bg);
+    }
+    .scan-pick-paper {
+      max-width: 740px;
+      margin: 0 auto;
+      font-family: var(--font-body);
+      font-size: clamp(13px, 1.5vw, 15px);
+      line-height: 1.78;
+      color: var(--ink-body);
+    }
+    .scan-pick-paper p {
+      margin: 0 0 0.7em;
+    }
+    .scan-pick-paper p.is-cjk {
+      font-family: "GenSenRounded", "GenSenRounded TW", "PingFang TC", "Noto Sans TC", sans-serif;
+      letter-spacing: 0.04em;
+    }
+    .scan-pick-paper p.align-center { text-align: center; }
+    .scan-pick-paper p.align-right { text-align: right; }
+    .scan-pick-paper p.is-verse { padding-left: 1.4em; line-height: 1.9; }
+    .scan-pick-paper p.is-heading-line { font-family: var(--font-display); font-weight: 700; color: var(--ink-heading); }
+    .pick-sent-unit {
+      display: inline;
+      border-radius: 3px;
+      transition: background-color 0.16s ease;
+    }
+    .pick-sent-unit.is-syntax-checked {
+      background: rgba(11, 99, 149, 0.12);
+      box-shadow: inset 0 -1.5px 0 var(--accent-blue);
+    }
+    .pick-sent-chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      margin: 0 4px 0 2px;
+      padding: 1px 5px;
+      border-radius: 99px;
+      border: 1px solid var(--ink-hairline);
+      background: rgba(128, 128, 128, 0.08);
+      font-family: var(--font-zh);
+      font-size: 9.5px;
+      color: var(--ink-faint);
+      cursor: pointer;
+      vertical-align: middle;
+      user-select: none;
+    }
+    .pick-sent-chk input {
+      width: 11px;
+      height: 11px;
+      margin: 0;
+      accent-color: var(--accent-blue);
+      cursor: pointer;
+    }
+    .pick-sent-unit.is-syntax-checked .pick-sent-chk {
+      border-color: var(--accent-blue);
+      background: rgba(11, 99, 149, 0.18);
+      color: var(--accent-blue);
+      font-weight: 700;
+    }
+    .pick-word-btn {
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      padding: 0 1.5px;
+      margin: 0;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      display: inline;
+      line-height: inherit;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .pick-word-btn:hover {
+      background: rgba(244, 196, 48, 0.24);
+      border-color: rgba(244, 196, 48, 0.7);
+    }
+    .pick-word-btn.is-picked-word {
+      background: rgba(244, 196, 48, 0.46);
+      border-color: #c59100;
+      color: var(--ink-heading);
+      font-weight: 700;
+    }
+    .pick-word-btn.is-range-start {
+      outline: 1.5px dashed var(--accent-red);
+      background: rgba(214, 40, 40, 0.14);
+    }
+    .pick-phrase-underline {
+      border-bottom: 2.2px solid var(--accent-red);
+      background: rgba(244, 196, 48, 0.24);
+      padding: 0 2px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .pick-phrase-underline:hover {
+      background: rgba(214, 40, 40, 0.16);
+    }
+    .pick-phrase-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .pick-phrase-chip {
+      appearance: none;
+      background: rgba(244, 196, 48, 0.22);
+      border: 1px solid var(--accent-red);
+      border-radius: 99px;
+      padding: 2px 9px;
+      font-family: var(--font-zh);
+      font-size: 10.5px;
+      color: var(--ink-heading);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pick-auto-underline {
+      appearance: none;
+      background: rgba(11, 99, 149, 0.08);
+      border: none;
+      border-bottom: 2px dashed var(--accent-blue);
+      border-radius: 2px 2px 0 0;
+      padding: 0 2px;
+      margin: 0;
+      font: inherit;
+      color: var(--ink-heading);
+      cursor: pointer;
+      display: inline;
+      line-height: inherit;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .pick-auto-underline:hover {
+      background: rgba(244, 196, 48, 0.26);
+      border-bottom-color: var(--accent-red);
+    }
+    .pick-auto-underline.is-picked-phrase {
+      background: rgba(244, 196, 48, 0.48);
+      border-bottom: 2.2px solid var(--accent-red);
+      font-weight: 700;
     }
     .capture-top-strip {
       display: flex;
@@ -5716,7 +5864,38 @@
           </button>
           <span id="hl-zoom-badge" style="font-family:var(--font-body);font-size:10px;color:var(--ink-faint);">1.0×</span>
         </div>
-        <button id="btn-submit-page-job" class="studio-btn is-primary" type="button" disabled style="padding:7px 14px;flex-shrink:0;">送出解析</button>
+        <div class="studio-row-inline" style="flex-shrink:0;gap:6px;">
+          <button id="btn-scan-pick-job" class="studio-btn is-accent" type="button" disabled style="padding:7px 11px;">先掃描再選詞句</button>
+          <button id="btn-submit-page-job" class="studio-btn is-primary" type="button" disabled style="padding:7px 12px;">直接送出（跳過）</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Stage-1 Interactive Word & Syntax Sentence Picker Modal -->
+  <div id="scan-pick-modal" class="studio-modal-backdrop" aria-hidden="true">
+    <div class="studio-modal is-capture-fullscreen" role="dialog" aria-label="確認掃描原文並挑選必註詞彙與語法句">
+      <div class="capture-top-strip">
+        <strong style="font-size:12px;color:var(--ink-heading);">掃描辨識結果 · 點詞必出註釋 / 畫底線選連詞 / 勾句必解語法</strong>
+        <span id="scan-pick-folio-tag" class="studio-modal-code" style="margin-left:auto;">STAGE 1</span>
+        <button class="studio-modal-close" type="button" data-close-modal="scan-pick-modal">×</button>
+      </div>
+      <div class="highlighter-toolbar" style="margin:6px 12px 0;flex-shrink:0;">
+        <button id="scan-mode-word" class="hl-tool-btn is-active" type="button"><span class="hl-swatch is-word"></span><span>單詞點選</span></button>
+        <button id="scan-mode-phrase" class="hl-tool-btn" type="button"><span style="border-bottom:2px solid var(--accent-red);padding:0 2px;font-weight:700;">AB</span><span>畫底線選連詞（專有名詞）</span></button>
+        <button id="scan-add-sel-phrase" class="studio-btn is-accent" type="button" style="display:none;padding:3px 9px;font-size:10.5px;"></button>
+      </div>
+      <div class="scan-pick-viewport">
+        <div id="scan-pick-paper" class="scan-pick-paper"></div>
+        <div id="scan-pick-phrase-chips" class="pick-phrase-chips" style="max-width:740px;margin:10px auto 0;"></div>
+      </div>
+      <div class="capture-bottom-dock">
+        <span id="scan-pick-stats" style="font-size:11px;color:var(--ink-faint);">已選必註詞 0 個 · 底線連詞 0 個 · 必解語法句 0 句</span>
+        <div class="studio-row-inline" style="margin-left:auto;">
+          <button id="scan-pick-clear-btn" class="studio-btn" type="button">清除勾選</button>
+          <button class="studio-btn" type="button" data-close-modal="scan-pick-modal">返回重拍</button>
+          <button id="scan-pick-confirm-btn" class="studio-btn is-primary" type="button">確認並送出產出編註</button>
+        </div>
       </div>
     </div>
   </div>
@@ -5754,24 +5933,29 @@
 
   <!-- EPUB / PDF Text Verification & Pre-Select Highlights Modal -->
   <div id="epub-preselect-modal" class="studio-modal-backdrop" aria-hidden="true">
-    <div class="studio-modal is-wide" role="dialog" aria-label="確認本頁接收原文與預選劃記">
-      <div class="studio-modal-head">
-        <span class="studio-modal-title">確認本頁原文 · 預選標記後送出解析</span>
-        <span id="preselect-folio-code" class="studio-modal-code">VERIFY &amp; MARK</span>
+    <div class="studio-modal is-capture-fullscreen" role="dialog" aria-label="確認本頁接收原文與預選劃記">
+      <div class="capture-top-strip">
+        <strong style="font-size:12px;color:var(--ink-heading);">確認本頁原文 · 預選標記後送出解析</strong>
+        <span id="preselect-folio-code" class="studio-modal-code" style="margin-left:auto;">VERIFY &amp; MARK</span>
         <button class="studio-modal-close" type="button" data-close-modal="epub-preselect-modal">×</button>
       </div>
-      <div class="highlighter-toolbar" style="margin-bottom:8px;">
+      <div class="highlighter-toolbar" style="margin:6px 12px 0;flex-shrink:0;">
         <button id="pre-mode-word" class="hl-tool-btn is-active" type="button"><span class="hl-swatch is-word"></span><span>點詞標詞彙 (黃)</span></button>
-        <button id="pre-mode-sent" class="hl-tool-btn" type="button"><span class="hl-swatch is-sent"></span><span>點句標編註 (青)</span></button>
+        <button id="pre-mode-phrase" class="hl-tool-btn" type="button"><span style="border-bottom:2px solid var(--accent-red);padding:0 2px;font-weight:700;">AB</span><span>畫底線選連詞</span></button>
+        <button id="pre-mode-sent" class="hl-tool-btn" type="button"><span class="hl-swatch is-sent"></span><span>點句標語法／編註 (青)</span></button>
+        <button id="pre-add-sel-phrase" class="studio-btn is-accent" type="button" style="display:none;padding:3px 9px;font-size:10.5px;"></button>
         <button id="pre-btn-auto" class="studio-btn is-accent" type="button" style="margin-left:auto;">AI 自動推薦標記</button>
         <button id="pre-btn-clear" class="studio-btn" type="button">清除標記</button>
       </div>
-      <div id="preselect-body" class="preselect-modal-text"></div>
-      <div class="studio-row-inline" style="justify-content:space-between;margin-top:10px;">
-        <span id="preselect-count-hint" style="font-size:10px;color:var(--ink-faint);">已接收原文 · 點擊詞句可標記，或直接送出</span>
-        <div class="studio-row-inline">
+      <div class="scan-pick-viewport">
+        <div id="preselect-body" class="preselect-modal-text" style="max-height:none;max-width:740px;margin:0 auto;"></div>
+        <div id="pre-phrase-chips" class="pick-phrase-chips" style="max-width:740px;margin:10px auto 0;"></div>
+      </div>
+      <div class="capture-bottom-dock">
+        <span id="preselect-count-hint" style="font-size:10.5px;color:var(--ink-faint);">已接收原文 · 點擊詞句可標記，或直接跳過由 AI 決定</span>
+        <div class="studio-row-inline" style="margin-left:auto;">
           <button class="studio-btn" type="button" data-close-modal="epub-preselect-modal">取消</button>
-          <button id="pre-btn-submit" class="studio-btn is-primary" type="button">送出深度四階段解析</button>
+          <button id="pre-btn-submit" class="studio-btn is-primary" type="button">送出解析（未選亦可直接跳過）</button>
         </div>
       </div>
     </div>
@@ -11145,6 +11329,8 @@
           };
           hlBaseImg.src = comp.dataUrl;
           btnSubmitJob.disabled = false;
+          const scanPickBtn = document.getElementById('btn-scan-pick-job');
+          if (scanPickBtn) scanPickBtn.disabled = false;
           e.target.value = '';
         } catch (err) {
           showToast('照片讀取失敗：' + err.message, 3500);
@@ -11366,6 +11552,442 @@
         } else {
           showToast('雙圖與劃記已備妥並加入佇列（待 Step 3 接上 AI 管線）', 3600);
         }
+      });
+
+      // Two-Step Image Scan -> Interactive Word, Multi-Word Underline & Syntax Sentence Picker -> Confirm Submit
+      let pendingScanPickState = null;
+      let scanPickMode = 'word'; // 'word' | 'phrase'
+      let scanPhraseAnchorBtn = null;
+
+      document.getElementById('scan-mode-word')?.addEventListener('click', () => {
+        scanPickMode = 'word';
+        scanPhraseAnchorBtn = null;
+        document.getElementById('scan-mode-word')?.classList.add('is-active');
+        document.getElementById('scan-mode-phrase')?.classList.remove('is-active');
+        document.querySelectorAll('#scan-pick-paper .is-range-start').forEach(x => x.classList.remove('is-range-start'));
+      });
+      document.getElementById('scan-mode-phrase')?.addEventListener('click', () => {
+        scanPickMode = 'phrase';
+        scanPhraseAnchorBtn = null;
+        document.getElementById('scan-mode-phrase')?.classList.add('is-active');
+        document.getElementById('scan-mode-word')?.classList.remove('is-active');
+        showToast('畫底線選連詞：請先點選起點詞、再點終點詞，或直接框選多字');
+      });
+
+      function detectHeuristicCompoundPhrases(text) {
+        const found = new Set();
+        const str = String(text || '');
+        const multiCaps = str.match(/\b[A-Z][a-zA-Z'’-]+(?:\s+(?:of|the|and|de|la|du|von|van|in|on|at|[A-Z][a-zA-Z'’-]+)){1,4}\b/g);
+        if (multiCaps) multiCaps.forEach(m => { if (m.length >= 5) found.add(m.trim()); });
+        const quoted = str.match(/[「『《〈"“]([^」』》〉"”\n]{2,14})[」』》〉"”]/g);
+        if (quoted) quoted.forEach(q => { const inner = q.slice(1, -1).trim(); if (inner.length >= 2) found.add(inner); });
+        return Array.from(found);
+      }
+
+      function segmentWordsForPicker(sentenceStr) {
+        const str = String(sentenceStr || '');
+        if (!str.trim()) return [];
+        const hasCjk = /[\u4e00-\u9fff]/.test(str);
+        if (hasCjk && typeof Intl !== 'undefined' && Intl.Segmenter) {
+          try {
+            const seg = new Intl.Segmenter('zh-Hant', { granularity: 'word' });
+            return Array.from(seg.segment(str)).map(s => ({ text: s.segment, isWord: Boolean(s.isWordLike) }));
+          } catch (_) {}
+        }
+        return str.split(/(\s+|[.,!?;:"'()\[\]—–，。！？；：「」『』（）]+)/).filter(Boolean).map(tok => ({
+          text: tok,
+          isWord: !/^[\s\p{P}]+$/u.test(tok)
+        }));
+      }
+
+      function segmentSentenceWithAutoUnderlines(sentenceStr, autoPhraseList) {
+        const str = String(sentenceStr || '');
+        const phrases = Array.from(autoPhraseList || []).map(s => String(s || '').trim()).filter(s => s.length >= 2);
+        phrases.sort((a, b) => b.length - a.length);
+        if (!phrases.length) {
+          return segmentWordsForPicker(str).map(pt => ({ type: 'word', text: pt.text, isWord: pt.isWord }));
+        }
+        const ranges = [];
+        const lowStr = str.toLowerCase();
+        phrases.forEach(ph => {
+          const lowPh = ph.toLowerCase();
+          let pos = 0;
+          while (true) {
+            const idx = lowStr.indexOf(lowPh, pos);
+            if (idx === -1) break;
+            const end = idx + ph.length;
+            const overlaps = ranges.some(r => Math.max(r.start, idx) < Math.min(r.end, end));
+            if (!overlaps) ranges.push({ start: idx, end, phrase: str.slice(idx, end) });
+            pos = end;
+          }
+        });
+        ranges.sort((a, b) => a.start - b.start);
+
+        const out = [];
+        let cursor = 0;
+        ranges.forEach(r => {
+          if (r.start > cursor) {
+            segmentWordsForPicker(str.slice(cursor, r.start)).forEach(pt => {
+              out.push({ type: 'word', text: pt.text, isWord: pt.isWord });
+            });
+          }
+          out.push({ type: 'phrase', text: r.phrase, isWord: true });
+          cursor = r.end;
+        });
+        if (cursor < str.length) {
+          segmentWordsForPicker(str.slice(cursor)).forEach(pt => {
+            out.push({ type: 'word', text: pt.text, isWord: pt.isWord });
+          });
+        }
+        return out;
+      }
+
+      function applyPhraseUnderlinesInRoot(rootEl, phraseSet, onTogglePhrase) {
+        if (!rootEl || !phraseSet || !phraseSet.size) return;
+        phraseSet.forEach(phrase => {
+          const cleanP = String(phrase || '').trim();
+          if (!cleanP) return;
+          const sents = Array.from(rootEl.querySelectorAll('.pick-sent-unit, .preselect-sent-wrap'));
+          const targets = sents.length ? sents : [rootEl];
+          targets.forEach(box => {
+            const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, null);
+            const nodeMap = [];
+            let full = '';
+            let tn;
+            while ((tn = walker.nextNode())) {
+              if (tn.parentElement?.closest('.pick-sent-chk, .pick-phrase-underline')) continue;
+              const v = tn.nodeValue || '';
+              for (let i = 0; i < v.length; i++) {
+                nodeMap.push({ node: tn, offset: i });
+                full += v[i];
+              }
+            }
+            const idx = full.indexOf(cleanP);
+            if (idx === -1) return;
+            const endIdx = idx + cleanP.length - 1;
+            const sE = nodeMap[idx], eE = nodeMap[endIdx];
+            if (!sE || !eE) return;
+            try {
+              const range = document.createRange();
+              range.setStart(sE.node, sE.offset);
+              range.setEnd(eE.node, eE.offset + 1);
+              const span = document.createElement('span');
+              span.className = 'pick-phrase-underline';
+              span.dataset.phrase = cleanP;
+              span.title = '點擊移除此底線連詞';
+              span.appendChild(range.extractContents());
+              range.insertNode(span);
+              span.addEventListener('click', ev => {
+                ev.stopPropagation();
+                onTogglePhrase(cleanP);
+              });
+            } catch (_) {}
+          });
+        });
+      }
+
+      function extractCleanPhraseFromRange(range) {
+        try {
+          const frag = range.cloneContents();
+          const tmp = document.createElement('div');
+          tmp.appendChild(frag);
+          tmp.querySelectorAll('.pick-sent-chk').forEach(el => el.remove());
+          return (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+        } catch (_) {
+          return '';
+        }
+      }
+
+      function renderScanPickInteractivePaper() {
+        const paper = document.getElementById('scan-pick-paper');
+        const stats = document.getElementById('scan-pick-stats');
+        const chipsEl = document.getElementById('scan-pick-phrase-chips');
+        if (!paper || !pendingScanPickState) return;
+        const { s1, autoUnderlines, pickedWords, pickedPhrases, pickedSyntax } = pendingScanPickState;
+        paper.innerHTML = '';
+        scanPhraseAnchorBtn = null;
+
+        const allUnderlinePhrases = Array.from(new Set([...(autoUnderlines || []), ...pickedPhrases]));
+
+        const updateStats = () => {
+          if (stats) stats.textContent = `已選單詞 ${pickedWords.size} 個 · 已選底線專有名詞 ${pickedPhrases.size} 個（系統預畫 ${autoUnderlines?.size || 0} 組） · 必解語法句 ${pickedSyntax.size} 句`;
+          if (chipsEl) {
+            chipsEl.innerHTML = '';
+            pickedPhrases.forEach(ph => {
+              const b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'pick-phrase-chip';
+              b.innerHTML = `<span style="border-bottom:1.5px solid var(--accent-red);">${escapeHtml(ph)}</span><span>×</span>`;
+              b.addEventListener('click', () => {
+                pickedPhrases.delete(ph);
+                renderScanPickInteractivePaper();
+              });
+              chipsEl.appendChild(b);
+            });
+          }
+        };
+
+        const tokens = Array.isArray(s1.proseTokens) ? s1.proseTokens : [];
+        let curGroup = [];
+        const paras = [];
+        tokens.forEach((tok, idx) => {
+          curGroup.push(tok);
+          if (tok.paragraphEnd || idx === tokens.length - 1) {
+            paras.push(curGroup);
+            curGroup = [];
+          }
+        });
+
+        paras.forEach(pToks => {
+          const pEl = document.createElement('p');
+          const first = pToks[0] || {};
+          const rawStr = pToks.map(t => t.text).join(' ');
+          const isCjk = /[\u4e00-\u9fff]/.test(rawStr);
+          if (isCjk) pEl.classList.add('is-cjk');
+          if (first.align === 'center') pEl.classList.add('align-center');
+          else if (first.align === 'right') pEl.classList.add('align-right');
+          if (first.isVerse) pEl.classList.add('is-verse');
+          if (first.isSubheading) pEl.classList.add('is-heading-line');
+
+          pToks.forEach((tok, ti) => {
+            const sentText = String(tok.text || '').trim();
+            if (!sentText) return;
+            const sentWrap = document.createElement('span');
+            sentWrap.className = 'pick-sent-unit' + (pickedSyntax.has(sentText) ? ' is-syntax-checked' : '');
+
+            const chkLbl = document.createElement('label');
+            chkLbl.className = 'pick-sent-chk';
+            chkLbl.title = '勾選此句必須解釋語法／句構';
+            const chk = document.createElement('input');
+            chk.type = 'checkbox';
+            chk.checked = pickedSyntax.has(sentText);
+            chk.addEventListener('change', () => {
+              if (chk.checked) pickedSyntax.add(sentText);
+              else pickedSyntax.delete(sentText);
+              sentWrap.classList.toggle('is-syntax-checked', chk.checked);
+              updateStats();
+            });
+            const chkTxt = document.createElement('span');
+            chkTxt.textContent = '語法';
+            chkLbl.append(chk, chkTxt);
+            sentWrap.appendChild(chkLbl);
+
+            const parts = segmentSentenceWithAutoUnderlines(sentText, allUnderlinePhrases);
+            parts.forEach(pt => {
+              const cleanW = pt.text.trim();
+              if (pt.type === 'phrase') {
+                const phBtn = document.createElement('button');
+                phBtn.type = 'button';
+                phBtn.className = 'pick-auto-underline' + (pickedPhrases.has(cleanW) ? ' is-picked-phrase' : '');
+                phBtn.textContent = pt.text;
+                phBtn.title = '複合詞／專有名詞：點一下即可選取或取消';
+                phBtn.addEventListener('click', () => {
+                  const sel = window.getSelection();
+                  if (sel && !sel.isCollapsed) return;
+                  if (pickedPhrases.has(cleanW)) pickedPhrases.delete(cleanW);
+                  else pickedPhrases.add(cleanW);
+                  phBtn.classList.toggle('is-picked-phrase', pickedPhrases.has(cleanW));
+                  updateStats();
+                });
+                sentWrap.appendChild(phBtn);
+                return;
+              }
+              if (!pt.isWord || !cleanW) {
+                sentWrap.appendChild(document.createTextNode(pt.text));
+                return;
+              }
+              const wBtn = document.createElement('button');
+              wBtn.type = 'button';
+              wBtn.className = 'pick-word-btn' + (pickedWords.has(cleanW) ? ' is-picked-word' : '');
+              wBtn.textContent = pt.text;
+              wBtn.addEventListener('click', () => {
+                const sel = window.getSelection();
+                if (sel && !sel.isCollapsed) return;
+                if (scanPickMode === 'phrase') {
+                  if (!scanPhraseAnchorBtn) {
+                    scanPhraseAnchorBtn = wBtn;
+                    wBtn.classList.add('is-range-start');
+                    return;
+                  }
+                  const sameSent = scanPhraseAnchorBtn.closest('.pick-sent-unit') === sentWrap;
+                  if (scanPhraseAnchorBtn === wBtn || !sameSent) {
+                    scanPhraseAnchorBtn.classList.remove('is-range-start');
+                    scanPhraseAnchorBtn = sameSent ? null : wBtn;
+                    if (!sameSent) wBtn.classList.add('is-range-start');
+                    return;
+                  }
+                  const r = document.createRange();
+                  if (scanPhraseAnchorBtn.compareDocumentPosition(wBtn) & Node.DOCUMENT_POSITION_FOLLOWING) {
+                    r.setStartBefore(scanPhraseAnchorBtn);
+                    r.setEndAfter(wBtn);
+                  } else {
+                    r.setStartBefore(wBtn);
+                    r.setEndAfter(scanPhraseAnchorBtn);
+                  }
+                  const phrase = extractCleanPhraseFromRange(r);
+                  scanPhraseAnchorBtn.classList.remove('is-range-start');
+                  scanPhraseAnchorBtn = null;
+                  if (phrase) {
+                    autoUnderlines.add(phrase);
+                    pickedPhrases.add(phrase);
+                    renderScanPickInteractivePaper();
+                  }
+                  return;
+                }
+                if (pickedWords.has(cleanW)) pickedWords.delete(cleanW);
+                else pickedWords.add(cleanW);
+                wBtn.classList.toggle('is-picked-word', pickedWords.has(cleanW));
+                updateStats();
+              });
+              sentWrap.appendChild(wBtn);
+            });
+
+            pEl.appendChild(sentWrap);
+            if (ti < pToks.length - 1) {
+              pEl.appendChild(first.isVerse ? document.createElement('br') : document.createTextNode(isCjk ? '' : ' '));
+            }
+          });
+          paper.appendChild(pEl);
+        });
+        updateStats();
+      }
+
+      // Allow drag-selecting across any multi-word span inside #scan-pick-paper to underline immediately
+      const scanPaperEl = document.getElementById('scan-pick-paper');
+      const scanAddSelBtn = document.getElementById('scan-add-sel-phrase');
+      const checkScanPaperSelection = () => {
+        if (!pendingScanPickState || !scanAddSelBtn) return;
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed || !scanPaperEl?.contains(sel.anchorNode)) {
+          scanAddSelBtn.style.display = 'none';
+          return;
+        }
+        const phrase = extractCleanPhraseFromRange(sel.getRangeAt(0));
+        if (phrase && phrase.length >= 2) {
+          scanAddSelBtn.textContent = `＋畫底線收錄「${phrase.slice(0, 14)}${phrase.length > 14 ? '…' : ''}」`;
+          scanAddSelBtn.dataset.pendingPhrase = phrase;
+          scanAddSelBtn.style.display = 'inline-flex';
+        } else {
+          scanAddSelBtn.style.display = 'none';
+        }
+      };
+      scanPaperEl?.addEventListener('pointerup', () => setTimeout(checkScanPaperSelection, 40));
+      scanPaperEl?.addEventListener('touchend', () => setTimeout(checkScanPaperSelection, 120), { passive: true });
+      scanAddSelBtn?.addEventListener('click', () => {
+        const ph = scanAddSelBtn.dataset.pendingPhrase;
+        if (ph && pendingScanPickState) {
+          pendingScanPickState.autoUnderlines.add(ph);
+          pendingScanPickState.pickedPhrases.add(ph);
+          window.getSelection()?.removeAllRanges();
+          scanAddSelBtn.style.display = 'none';
+          renderScanPickInteractivePaper();
+        }
+      });
+
+      document.getElementById('btn-scan-pick-job')?.addEventListener('click', async () => {
+        const bookId = capBookSelect.value || FolioLibraryState.activeBookId;
+        if (!bookId || bookId === 'undefined') { showToast('請先選擇或建立一本新書'); return; }
+        const dual = exportDualPageImages();
+        if (!dual) { showToast('請先拍攝或選取書頁圖片'); return; }
+
+        const scanBtn = document.getElementById('btn-scan-pick-job');
+        scanBtn.disabled = true;
+        scanBtn.textContent = '掃描分詞中...';
+        try {
+          let bookObj = FolioLibraryState.loadLocalBook(bookId);
+          if (!bookObj && FolioVault.getGasUrl()) {
+            try { bookObj = (await FolioCloud.get('getBook', { bookId })).book; } catch (_) {}
+          }
+          const meta = bookObj?.meta || { title: '書籍', author: '', language: 'en' };
+          const carryover = bookObj?.carryover || { pendingFragment: '', tailContext: '', fromPageNumber: null };
+          const isChinese = meta.language === 'zh';
+          const needTranslation = !isChinese || Boolean(meta.translateDefaultToEn);
+          const targetTransLang = isChinese ? 'English' : 'Traditional Chinese (繁體中文)';
+          const folioInput = capFolioInput.value.trim();
+
+          const s1Prompt = `你是一位嚴謹的書籍編輯與 OCR 專家。
+書籍資訊：書名《${meta.title}》、作者「${meta.author}」、原文語言「${meta.language}」。
+目前全書既有目錄：${JSON.stringify(bookObj?.toc || [])}
+上一頁跨頁語境（tailContext）：${carryover.tailContext || '無'}
+上一頁頁尾未完殘句（pendingFragment）：${carryover.pendingFragment || '無'}
+請忠實轉錄圖片全文並盡量模仿原頁版型（align、isVerse、isSubheading、段落分隔），精細切分為單句或短子句 proseTokens 與對應 transTokens（若原文無中文則 proseTokens 嚴禁出現中文）。
+並請務必於 "underlinedPhrases" 列出本頁中所有「由多個字詞組成的專有名詞、人名、地名、機構／建築名、歷史稱謂、固定成語或複合術語」（例如 "New York"、"Royal Society"、"John Gould"、"惠安館"、"東交民巷"），系統將先幫讀者畫好底線方便單擊選取！
+回傳單一 JSON：
+{"detectedFolio":"${folioInput || String((bookObj?.pages || []).length + 1)}","pageOriginalTitle":"Strictly in original language","pageOriginalTag":"CAP./FOL.","detectedChapter":{"isNewChapter":false,"tocTitleBilingual":""},"underlinedPhrases":["複合專有名詞1","複合專有名詞2"],"highlightedWords":[],"highlightedSentences":[],"danglingFragment":"","tailContext":"","proseTokens":[{"id":"t1","text":"短句","align":"justify|left|center|right","isVerse":false,"isSubheading":false,"paragraphEnd":false}],"transTokens":${needTranslation ? `[{"id":"t1","text":"${targetTransLang}翻譯","paragraphEnd":false}]` : '[]'}}`;
+
+          const imgs = dual.hasHighlights ? [dual.cleanBase64, dual.annotatedBase64] : [dual.cleanBase64];
+          let s1 = await callGeminiResilient(s1Prompt, imgs, 0.15);
+          if (Array.isArray(s1)) s1 = s1[0] || {};
+          if (!Array.isArray(s1.proseTokens) || !s1.proseTokens.length) {
+            throw new Error('未能辨識出本頁文字，請確認畫面清晰後重試');
+          }
+
+          const rawTextAll = s1.proseTokens.map(t => t.text).join(' ');
+          const autoUnderlines = new Set([
+            ...detectHeuristicCompoundPhrases(rawTextAll),
+            ...(Array.isArray(s1.underlinedPhrases) ? s1.underlinedPhrases.map(x => String(x).trim()).filter(x => x.length >= 2) : [])
+          ]);
+
+          const metaItem = FolioLibraryState.index.find(b => b.bookId === bookId);
+          pendingScanPickState = {
+            bookId,
+            bookTitle: metaItem ? metaItem.title : meta.title,
+            folio: folioInput || s1.detectedFolio || '',
+            chapterTag: capTagInput.value.trim(),
+            highQuality: !Boolean(document.getElementById('cap-speed-toggle')?.checked),
+            dual,
+            s1,
+            autoUnderlines,
+            pickedWords: new Set((s1.highlightedWords || []).map(w => String(w).trim()).filter(Boolean)),
+            pickedPhrases: new Set(),
+            pickedSyntax: new Set((s1.highlightedSentences || []).map(s => String(s).trim()).filter(Boolean))
+          };
+          document.getElementById('scan-pick-folio-tag').textContent = `FOLIO ${pendingScanPickState.folio || '?'}`;
+          closeStudioModal('page-capture-modal');
+          renderScanPickInteractivePaper();
+          openStudioModal('scan-pick-modal');
+        } catch (err) {
+          showToast('掃描失敗：' + err.message, 4000);
+        } finally {
+          scanBtn.disabled = false;
+          scanBtn.textContent = '先掃描再選詞句';
+        }
+      });
+
+      document.getElementById('scan-pick-clear-btn')?.addEventListener('click', () => {
+        if (!pendingScanPickState) return;
+        pendingScanPickState.pickedWords.clear();
+        pendingScanPickState.pickedPhrases.clear();
+        pendingScanPickState.pickedSyntax.clear();
+        renderScanPickInteractivePaper();
+      });
+
+      document.getElementById('scan-pick-confirm-btn')?.addEventListener('click', () => {
+        if (!pendingScanPickState) return;
+        const st = pendingScanPickState;
+        st.s1.highlightedWords = Array.from(new Set([...st.pickedWords, ...st.pickedPhrases]));
+        st.s1.userSyntaxSentences = Array.from(st.pickedSyntax);
+        const job = {
+          jobId: 'job_' + Date.now(),
+          bookId: st.bookId,
+          bookTitle: st.bookTitle,
+          folio: st.folio,
+          chapterTag: st.chapterTag,
+          highQuality: st.highQuality,
+          cleanBase64: st.dual.cleanBase64,
+          annotatedBase64: st.dual.annotatedBase64,
+          hasHighlights: st.dual.hasHighlights,
+          preScannedS1: st.s1,
+          status: 'queued',
+          createdAt: new Date().toISOString()
+        };
+        pendingScanPickState = null;
+        FolioLibraryState.pipelineQueue.push(job);
+        closeStudioModal('scan-pick-modal');
+        if (typeof window.FolioStudio?.onJobQueued === 'function') {
+          window.FolioStudio.onJobQueued(job);
+        }
+        showToast(`已確認挑選 ${job.preScannedS1.highlightedWords.length} 個詞彙、${job.preScannedS1.userSyntaxSentences.length} 個語法句，送交背景產出！`);
       });
 
       /* =========================================================
@@ -12198,8 +12820,13 @@
         }
 
         // ---------------- STAGE 1 ----------------
-        updateJob({ stageLabel: 'Stage 1/4：精準轉錄、排版對齊偵測與雙語切詞...', progressPct: 22 });
-        const stage1Prompt = `你是一位嚴謹的書籍編輯與 OCR 專家。
+        let s1;
+        if (job.preScannedS1) {
+          updateJob({ stageLabel: '已採用您確認的掃描文字與選取標記，進入 Stage 2...', progressPct: 24 });
+          s1 = job.preScannedS1;
+        } else {
+          updateJob({ stageLabel: 'Stage 1/4：精準轉錄、排版對齊偵測與雙語切詞...', progressPct: 22 });
+          const stage1Prompt = `你是一位嚴謹的書籍編輯與 OCR 專家。
 書籍資訊：書名《${meta.title}》、作者「${meta.author}」、原文語言「${meta.language}」。
 目前全書既有目錄：${JSON.stringify(bookObj.toc || [])}
 上一頁跨頁語境（tailContext）：${carryover.tailContext || '無'}
@@ -12237,19 +12864,20 @@
   "transTokens": ${needTranslation ? `[{"id":"t1","text":"嚴格一對一對應 t1 短句的精確${targetTransLang}翻譯","paragraphEnd":false}]` : '[]'}
 }`;
 
-        const imgs = job.hasHighlights ? [job.cleanBase64, job.annotatedBase64] : [job.cleanBase64];
-        let s1 = await callGeminiResilient(stage1Prompt, imgs, 0.15);
-        if (Array.isArray(s1)) s1 = s1[0] || {};
-        if (!Array.isArray(s1.proseTokens) || !s1.proseTokens.length) {
-          const fallbackTxt = (s1.danglingFragment || s1.tailContext || '').trim();
-          if (fallbackTxt) {
-            s1.proseTokens = [{ id: 't1', text: fallbackTxt, align: 'justify', isVerse: false, paragraphEnd: true }];
-            s1.danglingFragment = '';
-          } else {
-            updateJob({ stageLabel: 'Stage 1/4：本文辨識結果為空，自動重試中...', progressPct: 24 });
-            let s1Retry = await callGeminiResilient(stage1Prompt, imgs, 0.2);
-            if (Array.isArray(s1Retry)) s1Retry = s1Retry[0] || {};
-            s1 = s1Retry;
+          const imgs = job.hasHighlights ? [job.cleanBase64, job.annotatedBase64] : [job.cleanBase64];
+          s1 = await callGeminiResilient(stage1Prompt, imgs, 0.15);
+          if (Array.isArray(s1)) s1 = s1[0] || {};
+          if (!Array.isArray(s1.proseTokens) || !s1.proseTokens.length) {
+            const fallbackTxt = (s1.danglingFragment || s1.tailContext || '').trim();
+            if (fallbackTxt) {
+              s1.proseTokens = [{ id: 't1', text: fallbackTxt, align: 'justify', isVerse: false, paragraphEnd: true }];
+              s1.danglingFragment = '';
+            } else {
+              updateJob({ stageLabel: 'Stage 1/4：本文辨識結果為空，自動重試中...', progressPct: 24 });
+              let s1Retry = await callGeminiResilient(stage1Prompt, imgs, 0.2);
+              if (Array.isArray(s1Retry)) s1Retry = s1Retry[0] || {};
+              s1 = s1Retry;
+            }
           }
         }
         if (!Array.isArray(s1.proseTokens) || !s1.proseTokens.length) {
@@ -12349,6 +12977,17 @@ ${chunkProse}
           });
           const lexTargets = rawLexTargets;
           const gramTargets = Array.isArray(s2a.grammarTargets) ? s2a.grammarTargets.slice(0, isChineseEffective ? 1 : 2) : [];
+          // Guarantee every user-checked syntax sentence gets a dedicated grammar/syntax analysis card
+          (s1.userSyntaxSentences || []).forEach((us, ui) => {
+            const cleanUs = String(us || '').trim();
+            if (!cleanUs) return;
+            const anchorFrag = cleanUs.slice(0, /[\u4e00-\u9fff]/.test(cleanUs) ? 8 : 22).trim();
+            gramTargets.push({
+              key: `usyn_${ui}`,
+              anchorPhrase: anchorFrag,
+              focus: `讀者指定必解句構與語法完整剖析：「${cleanUs}」`
+            });
+          });
 
           // ---------------- STAGE 2b: Per-Word Independent Verbatim Research ----------------
           const lexiconMap = {};
@@ -17100,47 +17739,118 @@ ${plainProse}
       const preBodyEl = document.getElementById('preselect-body');
       const preCountHint = document.getElementById('preselect-count-hint');
       const preModeWordBtn = document.getElementById('pre-mode-word');
+      const preModePhraseBtn = document.getElementById('pre-mode-phrase');
       const preModeSentBtn = document.getElementById('pre-mode-sent');
+      const preAddSelBtn = document.getElementById('pre-add-sel-phrase');
       let preMode = 'word';
+      let prePhraseAnchorEl = null;
 
-      preModeWordBtn?.addEventListener('click', () => {
-        preMode = 'word';
-        preModeWordBtn.classList.add('is-active');
-        preModeSentBtn?.classList.remove('is-active');
-      });
-      preModeSentBtn?.addEventListener('click', () => {
-        preMode = 'sent';
-        preModeSentBtn.classList.add('is-active');
-        preModeWordBtn?.classList.remove('is-active');
-      });
+      const setPreMode = m => {
+        preMode = m;
+        prePhraseAnchorEl = null;
+        preModeWordBtn?.classList.toggle('is-active', m === 'word');
+        preModePhraseBtn?.classList.toggle('is-active', m === 'phrase');
+        preModeSentBtn?.classList.toggle('is-active', m === 'sent');
+        preBodyEl?.querySelectorAll('.is-range-start').forEach(x => x.classList.remove('is-range-start'));
+        if (m === 'phrase') showToast('畫底線選連詞：點起點詞再點終點詞，或直接拖曳框選');
+      };
+      preModeWordBtn?.addEventListener('click', () => setPreMode('word'));
+      preModePhraseBtn?.addEventListener('click', () => setPreMode('phrase'));
+      preModeSentBtn?.addEventListener('click', () => setPreMode('sent'));
 
       function updatePreselectHint() {
         if (!preselectState || !preCountHint) return;
-        preCountHint.textContent = `已確認原文 (${preselectState.plainText.length} 字) · 詞彙標記 ${preselectState.words.size} 個 · 編註句標記 ${preselectState.sentences.size} 條`;
+        preCountHint.textContent = `已確認原文 (${preselectState.plainText.length} 字) · 單詞 ${preselectState.words.size} · 底線連詞 ${preselectState.phrases.size} · 句子 ${preselectState.sentences.size}`;
+        const chipsEl = document.getElementById('pre-phrase-chips');
+        if (chipsEl) {
+          chipsEl.innerHTML = '';
+          preselectState.phrases.forEach(ph => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'pick-phrase-chip';
+            b.innerHTML = `<span style="border-bottom:1.5px solid var(--accent-red);">${escapeHtml(ph)}</span><span>×</span>`;
+            b.addEventListener('click', () => {
+              preselectState.phrases.delete(ph);
+              renderPreselectInteractiveText();
+            });
+            chipsEl.appendChild(b);
+          });
+        }
       }
 
       function renderPreselectInteractiveText() {
         if (!preselectState || !preBodyEl) return;
         const sents = preselectState.plainText.match(/[^.!?。！？\n]+[.!?。！？\n]*/g) || [preselectState.plainText];
         preBodyEl.innerHTML = '';
+        prePhraseAnchorEl = null;
+        const allUnderlinePhrases = Array.from(new Set([...(preselectState.autoUnderlines || []), ...preselectState.phrases]));
         sents.forEach((sent) => {
           const cleanS = sent.trim();
           if (!cleanS) return;
           const sentWrap = document.createElement('span');
-          sentWrap.className = 'preselect-chip' + (preselectState.sentences.has(cleanS) ? ' is-hl-sent' : '');
+          sentWrap.className = 'preselect-sent-wrap preselect-chip' + (preselectState.sentences.has(cleanS) ? ' is-hl-sent' : '');
           const isCjk = /[\u4e00-\u9fff]/.test(cleanS);
-          const tokens = isCjk ? (cleanS.match(/[\u4e00-\u9fff]{2,4}|[a-zA-Z0-9'-]+|[^\s]/g) || [cleanS]) : cleanS.split(/(\s+)/);
-          tokens.forEach(tok => {
-            const trimmed = tok.trim();
-            if (!trimmed || /^[\p{P}\s]+$/u.test(trimmed)) {
-              sentWrap.appendChild(document.createTextNode(tok));
+          const parts = segmentSentenceWithAutoUnderlines(cleanS, allUnderlinePhrases);
+          parts.forEach(pt => {
+            const trimmed = pt.text.trim();
+            if (pt.type === 'phrase') {
+              const phBtn = document.createElement('button');
+              phBtn.type = 'button';
+              phBtn.className = 'pick-auto-underline' + (preselectState.phrases.has(trimmed) ? ' is-picked-phrase' : '');
+              phBtn.textContent = pt.text;
+              phBtn.title = '複合詞／專有名詞：點一下選取或取消';
+              phBtn.addEventListener('click', ev => {
+                const sel = window.getSelection();
+                if (sel && !sel.isCollapsed) return;
+                ev.stopPropagation();
+                if (preselectState.phrases.has(trimmed)) preselectState.phrases.delete(trimmed);
+                else preselectState.phrases.add(trimmed);
+                phBtn.classList.toggle('is-picked-phrase', preselectState.phrases.has(trimmed));
+                updatePreselectHint();
+              });
+              sentWrap.appendChild(phBtn);
+              return;
+            }
+            if (!pt.isWord || !trimmed) {
+              sentWrap.appendChild(document.createTextNode(pt.text));
               return;
             }
             const sp = document.createElement('span');
             sp.className = 'preselect-chip' + (preselectState.words.has(trimmed) ? ' is-hl-word' : '');
-            sp.textContent = tok;
+            sp.textContent = pt.text;
             sp.addEventListener('click', ev => {
+              const sel = window.getSelection();
+              if (sel && !sel.isCollapsed) return;
               ev.stopPropagation();
+              if (preMode === 'phrase') {
+                if (!prePhraseAnchorEl) {
+                  prePhraseAnchorEl = sp;
+                  sp.classList.add('is-range-start');
+                  return;
+                }
+                if (prePhraseAnchorEl === sp || prePhraseAnchorEl.closest('.preselect-sent-wrap') !== sentWrap) {
+                  prePhraseAnchorEl.classList.remove('is-range-start');
+                  prePhraseAnchorEl = null;
+                  return;
+                }
+                const r = document.createRange();
+                if (prePhraseAnchorEl.compareDocumentPosition(sp) & Node.DOCUMENT_POSITION_FOLLOWING) {
+                  r.setStartBefore(prePhraseAnchorEl);
+                  r.setEndAfter(sp);
+                } else {
+                  r.setStartBefore(sp);
+                  r.setEndAfter(prePhraseAnchorEl);
+                }
+                const ph = extractCleanPhraseFromRange(r);
+                prePhraseAnchorEl.classList.remove('is-range-start');
+                prePhraseAnchorEl = null;
+                if (ph) {
+                  preselectState.autoUnderlines.add(ph);
+                  preselectState.phrases.add(ph);
+                  renderPreselectInteractiveText();
+                }
+                return;
+              }
               if (preMode === 'word') {
                 if (preselectState.words.has(trimmed)) preselectState.words.delete(trimmed);
                 else preselectState.words.add(trimmed);
@@ -17160,9 +17870,39 @@ ${plainProse}
         updatePreselectHint();
       }
 
+      const checkPreBodySel = () => {
+        if (!preselectState || !preAddSelBtn) return;
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed || !preBodyEl?.contains(sel.anchorNode)) {
+          preAddSelBtn.style.display = 'none';
+          return;
+        }
+        const ph = extractCleanPhraseFromRange(sel.getRangeAt(0));
+        if (ph && ph.length >= 2) {
+          preAddSelBtn.textContent = `＋畫底線收錄「${ph.slice(0, 14)}${ph.length > 14 ? '…' : ''}」`;
+          preAddSelBtn.dataset.pendingPhrase = ph;
+          preAddSelBtn.style.display = 'inline-flex';
+        } else {
+          preAddSelBtn.style.display = 'none';
+        }
+      };
+      preBodyEl?.addEventListener('pointerup', () => setTimeout(checkPreBodySel, 40));
+      preBodyEl?.addEventListener('touchend', () => setTimeout(checkPreBodySel, 120), { passive: true });
+      preAddSelBtn?.addEventListener('click', () => {
+        const ph = preAddSelBtn.dataset.pendingPhrase;
+        if (ph && preselectState) {
+          preselectState.autoUnderlines.add(ph);
+          preselectState.phrases.add(ph);
+          window.getSelection()?.removeAllRanges();
+          preAddSelBtn.style.display = 'none';
+          renderPreselectInteractiveText();
+        }
+      });
+
       document.getElementById('pre-btn-clear')?.addEventListener('click', () => {
         if (!preselectState) return;
         preselectState.words.clear();
+        preselectState.phrases.clear();
         preselectState.sentences.clear();
         renderPreselectInteractiveText();
       });
@@ -17195,7 +17935,7 @@ ${plainProse}
         const snap = {
           bookId: preselectState.bookId,
           contentIdx: preselectState.contentIdx,
-          words: Array.from(preselectState.words),
+          words: Array.from(new Set([...preselectState.words, ...preselectState.phrases])),
           sentences: Array.from(preselectState.sentences)
         };
         closeStudioModal('epub-preselect-modal');
@@ -17221,7 +17961,6 @@ ${plainProse}
           const hints = await extractPdfExactBlockHints(pdfPage, pdfjs);
           plainText = hints.map(h => h.text).join('\n');
           if (!plainText.trim()) {
-            // Scanned image PDF: skip preselect directly to Vision pipeline
             window.FolioStudio.enrichExistingPageWithAi(bookId, contentIdx);
             return;
           }
@@ -17230,10 +17969,38 @@ ${plainProse}
           tmp.innerHTML = page.proseHtml || '';
           plainText = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
         }
-        preselectState = { bookId, contentIdx, plainText, words: new Set(), sentences: new Set() };
+        preselectState = {
+          bookId,
+          contentIdx,
+          plainText,
+          autoUnderlines: new Set(detectHeuristicCompoundPhrases(plainText)),
+          words: new Set(),
+          phrases: new Set(),
+          sentences: new Set()
+        };
         document.getElementById('preselect-folio-code').textContent = `P.${page.folio} · ${plainText.length} 字`;
         renderPreselectInteractiveText();
         openStudioModal('epub-preselect-modal');
+
+        // Fast background detection of compound proper nouns & terms so underlines appear automatically
+        if (FolioVault.getKeys().length && plainText.trim().length > 10) {
+          callGeminiResilient(`書籍：《${bookObj.meta?.title || ''}》（${bookObj.meta?.author || ''}）。
+請從以下本頁原文中找出所有「由多個字詞組成的專有名詞、地名、人名、機構建築、稱謂、固定成語或複合術語」（如 "New York"、"惠安館"、"東交民巷"），原封不動照抄列入 JSON 陣列（用於預先畫底線供讀者點選）：
+"""${plainText.slice(0, 2600)}"""
+回傳 JSON：{"underlinedPhrases":["詞組1","詞組2"]}`, [], 0.1, { deepMode: false }).then(res => {
+            if (!preselectState || preselectState.bookId !== bookId || preselectState.contentIdx !== contentIdx) return;
+            const list = Array.isArray(res?.underlinedPhrases) ? res.underlinedPhrases : [];
+            let added = false;
+            list.forEach(p => {
+              const cp = String(p || '').trim();
+              if (cp.length >= 2 && plainText.includes(cp) && !preselectState.autoUnderlines.has(cp)) {
+                preselectState.autoUnderlines.add(cp);
+                added = true;
+              }
+            });
+            if (added) renderPreselectInteractiveText();
+          }).catch(() => {});
+        }
       };
 
       // On-Demand AI Enrichment for Imported PDF or EPUB Pages (Full 4-Stage Diverse Quality)
@@ -17349,7 +18116,21 @@ ${JSON.stringify(exactHints.map(h => ({ id: h.id, order: h.order, bbox: h.bbox, 
 ${isChineseRuntime ? '（中文語境僅當確實出現極罕見古漢語倒裝／使動意動／特殊方言句法才選 1 條 grammarTargets，尋常句法一律留空陣列 []）' : ''}
 回傳 JSON：{"lexiconTargets":[{"key":"w1","surfaceWord":"原文拼寫"}],"grammarTargets":[]}`, [], 0.15, { deepMode: true });
             const lexTargets = Array.isArray(s2a.lexiconTargets) ? s2a.lexiconTargets : [];
+            customHl.words.forEach((cw, ci) => {
+              if (cw && !lexTargets.some(t => String(t.surfaceWord || '').toLowerCase() === cw.toLowerCase())) {
+                lexTargets.push({ key: `cw${ci}`, surfaceWord: cw });
+              }
+            });
             const gramTargets = Array.isArray(s2a.grammarTargets) ? s2a.grammarTargets.slice(0, isChineseRuntime ? 1 : 2) : [];
+            customHl.sentences.forEach((cs, ci) => {
+              const cleanCs = String(cs || '').trim();
+              if (!cleanCs) return;
+              gramTargets.push({
+                key: `csyn_${ci}`,
+                anchorPhrase: cleanCs.slice(0, /[\u4e00-\u9fff]/.test(cleanCs) ? 8 : 22).trim(),
+                focus: `讀者指定必解語法句構與詞氣：「${cleanCs}」`
+              });
+            });
             customHl.words.forEach((cw, ci) => {
               if (cw && !lexTargets.some(t => String(t.surfaceWord || '').toLowerCase() === cw.toLowerCase())) {
                 lexTargets.push({ key: `cw${ci}`, surfaceWord: cw });
