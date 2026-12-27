@@ -531,12 +531,16 @@
     .edge-hit-zone.left { left: 0; }
     .edge-hit-zone.right { right: 0; }
 
-    .edge-drawer { position: fixed; top: 50%; transform: translateY(-50%); z-index: 120; pointer-events: none; }
+    .edge-drawer { position: fixed; top: 50%; transform: translateY(-50%); z-index: 120; pointer-events: none; max-height: calc(100dvh - 104px); display: flex; }
     .edge-drawer.left { left: 16px; }
     .edge-drawer.right { right: 16px; }
 
     .drawer-panel {
       width: 204px;
+      max-height: calc(100dvh - 104px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
       padding: 8px 6px;
       opacity: 0;
       pointer-events: none;
@@ -547,6 +551,7 @@
     .edge-drawer.is-open .drawer-panel { transform: translateX(0); opacity: 1; pointer-events: auto; }
 
     .drawer-header {
+      flex-shrink: 0;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -563,7 +568,18 @@
       text-shadow: 0 0 8px var(--text-halo);
     }
 
-    .rainfall-track { display: flex; flex-direction: column; gap: 5px; touch-action: none; user-select: none; }
+    .rainfall-track {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 2px;
+      touch-action: pan-y;
+      user-select: none;
+    }
     .rain-item { display: flex; flex-direction: column; gap: 3px; padding: 3px 0; cursor: pointer; }
     .edge-drawer.right .rain-item { align-items: flex-end; text-align: right; }
 
@@ -1297,7 +1313,15 @@
     .chapter-tag { font-family: var(--font-display); font-weight: 400; font-size: 10px; letter-spacing: 0.14em; color: var(--accent-red); white-space: nowrap; }
 
     .prose-body { font-family: var(--font-body); font-size: var(--body-size); line-height: 1.68; color: var(--ink-body); text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
-    .prose-body p.is-cjk { font-family: "GenSenRounded", "GenSenRounded TW", "Noto Sans TC", "PingFang TC", sans-serif; text-align: left; letter-spacing: 0.03em; line-break: strict; word-break: normal; }
+    .prose-body p.is-cjk {
+      font-family: "GenSenRounded", "GenSenRounded TW", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      text-align: left;
+      letter-spacing: 0.045em;
+      font-variant-east-asian: full-width;
+      font-feature-settings: "fwid" 1, "palt" 0, "halt" 0;
+      line-break: strict;
+      word-break: normal;
+    }
     .prose-body p { margin: 0; }
     .prose-body p + p { margin-top: 0.48em; text-indent: 1.8em; }
     .prose-body em { font-style: italic; }
@@ -1401,8 +1425,45 @@
     .annot-zh { font-family: var(--font-note-zh); font-weight: 400; letter-spacing: 0.02em; }
     .annot-zh .latin-inline { font-family: var(--font-note-2); font-weight: 400; font-style: italic; font-size: 1em; letter-spacing: 0.02em; }
 
+    .annot-zoom-unlock-btn {
+      appearance: none;
+      background: rgba(128, 128, 128, 0.1);
+      border: 1px solid var(--ink-hairline);
+      border-radius: 3px;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      margin-left: auto;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-blue);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .annot-zoom-unlock-btn svg {
+      width: 11px;
+      height: 11px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.65;
+    }
     .annot-dismiss { appearance: none; background: transparent; border: none; padding: 0 3px; margin-left: auto; cursor: pointer; color: var(--ink-faint); font-family: var(--font-hud); font-size: 11px; opacity: 0.6; }
     .annot-dismiss:hover { opacity: 1; color: var(--accent-red); }
+    @media (max-width: 720px), (pointer: coarse) {
+      .annot-item { cursor: default; }
+      .annot-zoom-unlock-btn { display: inline-flex; }
+      .annot-zoom-unlock-btn + .annot-dismiss { margin-left: 4px; }
+      .annot-zoom-close,
+      .tr-sticky-close {
+        min-width: 30px;
+        min-height: 30px;
+        font-size: 18px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+    }
 
     .note-classical { padding: 2px 0; }
     .note-classical .note-head {
@@ -4972,6 +5033,10 @@
       <button id="font-inc" class="layer-btn is-plain" type="button" aria-label="放大字級" data-tip="放大內文字級" data-tip-repeat="true">
         <svg viewBox="0 0 16 16"><path d="M2.5 11.5L5 4.5 7.5 11.5M3.3 9.5h3.4M11.5 6v4M9.5 8h4"/></svg>
       </button>
+      <button id="toggle-text-density" class="layer-btn is-plain" type="button" aria-label="排版緊密度" data-tip="排版緊密度：標準（點擊切換緊湊／寬鬆）">
+        <svg viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h10" stroke-width="1.4"/></svg>
+        <span id="density-val-lbl" style="font-size:9px;font-weight:700;">標準</span>
+      </button>
     </div>
 
     <span class="hud-divider"></span>
@@ -5102,6 +5167,14 @@
         <span id="mob-font-val" class="font-val-lbl">11.2</span>
         <button id="mob-font-inc" class="layer-btn is-plain" type="button" aria-label="放大字級" data-tip="放大內文字級" data-tip-repeat="true">
           <svg viewBox="0 0 16 16"><path d="M2.5 11.5L5 4.5 7.5 11.5M3.3 9.5h3.4M11.5 6v4M9.5 8h4"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="mob-pop-row">
+      <span class="mob-pop-label">排版緊密度</span>
+      <div class="mob-pop-controls">
+        <button id="mob-text-density" class="layer-btn is-highlight" type="button" data-tip="切換緊湊／標準／寬鬆排版">
+          <span id="mob-density-label">標準</span>
         </button>
       </div>
     </div>
@@ -6091,7 +6164,14 @@
       let currentMobilePage = 0;
       let mobileFlowMode = 'scroll'; // 'scroll' | 'flip'
       let textVisible = true;
-      let bodyFontSize = 11.2;
+      let userManualFontOverride = localStorage.getItem('folio_font_manual') === 'true';
+      let bodyFontSize = Math.max(7.2, Math.min(42.0, Number(localStorage.getItem('folio_body_font_size')) || 11.2));
+      let textDensity = ['compact', 'standard', 'relaxed'].includes(localStorage.getItem('folio_text_density'))
+        ? localStorage.getItem('folio_text_density')
+        : 'standard';
+      document.documentElement.dataset.textDensity = textDensity;
+      document.documentElement.style.setProperty('--body-size', `${bodyFontSize}px`);
+      document.documentElement.style.setProperty('--note-size', `${+(bodyFontSize * 0.875).toFixed(1)}px`);
       let bookBaseH = 690;
       let magEnabled = false;
       let magWidth = 340;
@@ -6645,6 +6725,7 @@
               ${note.icon || ''}
               <span>${note.enHead}<span class="zh-head">${note.zhHead}</span></span>
               ${srcLink}${editBtns}
+              <button class="annot-zoom-unlock-btn" type="button" title="解鎖開啟浮動放大視窗"><svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.8-1"/></svg></button>
               <button class="annot-dismiss" type="button" title="收合此註">×</button>
             </div>
             ${note.body.trim().startsWith('<svg') ? note.body : `<p class="annot-zh">${note.body}</p>`}
@@ -6659,6 +6740,7 @@
               </span>
               <span class="hud-code">${note.code}</span>
               ${srcLink}${editBtns}
+              <button class="annot-zoom-unlock-btn" type="button" title="解鎖開啟浮動放大視窗"><svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.8-1"/></svg></button>
               <button class="annot-dismiss" type="button" title="收合此註">×</button>
             </div>
             ${note.svg}
@@ -6767,6 +6849,11 @@
           b.className = 'lex-badge';
           b.textContent = '◦';
           w.appendChild(b);
+        });
+        textCol.querySelectorAll('.prose-body p').forEach(p => {
+          if (/[\u4e00-\u9fff]/.test(p.textContent || '')) {
+            p.classList.add('is-cjk');
+          }
         });
 
         if (isLeft) grid.append(marginCol, textCol);
@@ -8412,6 +8499,14 @@
             return;
           }
 
+          const unlockBtn = e.target.closest('.annot-zoom-unlock-btn');
+          if (unlockBtn) {
+            e.stopPropagation();
+            const c = unlockBtn.closest('.annot-item[data-for]');
+            if (c && !c.classList.contains('is-hidden')) openAnnotZoom(c);
+            return;
+          }
+
           const card = e.target.closest('.annot-item[data-for]');
           if (card && !card.classList.contains('is-hidden')) {
             const sel = window.getSelection();
@@ -8429,6 +8524,8 @@
                 return;
               }
             }
+            // On mobile / coarse touch, floating zoom window requires tapping the explicit unlock badge
+            if (isMobileViewport() || window.matchMedia('(pointer: coarse)').matches) return;
             openAnnotZoom(card);
             return;
           }
@@ -8560,13 +8657,93 @@
           syncNoteVisibilityForSpread(currentIdx);
         });
 
-        const updateFontScale = delta => {
-          bodyFontSize = Math.max(9.5, Math.min(16.0, +(bodyFontSize + delta).toFixed(1)));
+        function applyFontSizeCssOnly(sizePx) {
+          bodyFontSize = Math.max(7.2, Math.min(42.0, +Number(sizePx).toFixed(1)));
           const noteSize = +(bodyFontSize * 0.875).toFixed(1);
           document.documentElement.style.setProperty('--body-size', `${bodyFontSize}px`);
           document.documentElement.style.setProperty('--note-size', `${noteSize}px`);
           fontValLbl.textContent = bodyFontSize.toFixed(1);
+          fontValLbl.title = userManualFontOverride ? '目前為手動字級（點擊切回全書自動無摺頁適配）' : '全書自動無摺頁適配字級';
           if (mobFontVal) mobFontVal.textContent = bodyFontSize.toFixed(1);
+        }
+
+        function computeAndApplyUniformBookFontSize(bookObjOpt = null) {
+          if (userManualFontOverride || isMobileViewport()) return;
+          const activeSurface = bookPagesEl.querySelector('.page-surface:not(.is-trans-only)');
+          const sampleTextCol = activeSurface ? activeSurface.querySelector('.text-column') : null;
+          const colW = sampleTextCol && sampleTextCol.clientWidth > 80
+            ? sampleTextCol.clientWidth
+            : Math.max(180, Math.round(bookPagesEl.clientWidth * 0.5 * 0.79 * 0.625));
+          const topPad = sampleTextCol && sampleTextCol.offsetTop > 20
+            ? sampleTextCol.offsetTop
+            : Math.min(80, Math.max(58, Math.round(window.innerHeight * 0.078)));
+          const maxProseH = Math.max(220, bookBaseH - topPad - 44 - 38);
+
+          const bk = bookObjOpt || (FolioLibraryState?.activeBookId ? FolioLibraryState.loadLocalBook(FolioLibraryState.activeBookId) : null);
+          const candidatePages = [];
+          if (bk && Array.isArray(bk.pages) && bk.pages.length && bk.meta?.bookType !== 'pdf') {
+            const ranked = bk.pages
+              .filter(p => p && p.proseHtml)
+              .map(p => {
+                const len = (p.proseHtml || '').replace(/<[^>]+>/g, '').length;
+                const imgBoost = (p.proseHtml || '').includes('<img') ? 260 : 0;
+                const pBoost = ((p.proseHtml || '').match(/<p/gi) || []).length * 16;
+                return { html: p.proseHtml, score: len + imgBoost + pBoost };
+              })
+              .sort((a, b) => b.score - a.score)
+              .slice(0, 3);
+            ranked.forEach(r => candidatePages.push(r.html));
+          } else {
+            SPREADS.slice(1).forEach(sp => {
+              if (sp.proseL) candidatePages.push(sp.proseL);
+              if (sp.proseR && !sp.isTransOnly) candidatePages.push(sp.proseR);
+            });
+          }
+
+          if (!candidatePages.length) {
+            applyFontSizeCssOnly(11.2);
+            return;
+          }
+
+          const probe = document.createElement('div');
+          probe.className = 'prose-body';
+          probe.style.cssText = `position:fixed;left:-99999px;top:0;visibility:hidden;pointer-events:none;width:${colW}px;margin:0;padding:0;`;
+          document.body.appendChild(probe);
+
+          const fitsAtSize = (px) => {
+            probe.style.fontSize = `${px}px`;
+            for (const html of candidatePages) {
+              probe.innerHTML = html;
+              probe.querySelectorAll('.inline-crescent-well, .inline-user-note-well, .inline-mobile-annot-well').forEach(n => n.remove());
+              probe.querySelectorAll('p').forEach(p => {
+                if (/[\u4e00-\u9fff]/.test(p.textContent || '')) p.classList.add('is-cjk');
+              });
+              if (probe.scrollHeight > maxProseH) return false;
+            }
+            return true;
+          };
+
+          let chosen = 11.2;
+          if (!fitsAtSize(chosen)) {
+            let lo = 7.2, hi = 11.2;
+            for (let step = 0; step < 8; step++) {
+              const mid = (lo + hi) / 2;
+              if (fitsAtSize(mid)) lo = mid;
+              else hi = mid;
+            }
+            chosen = Math.max(7.2, Math.floor(lo * 5) / 5);
+          }
+
+          probe.remove();
+          applyFontSizeCssOnly(chosen);
+        }
+        window._folioComputeUniformFont = computeAndApplyUniformBookFontSize;
+
+        const updateFontScale = delta => {
+          userManualFontOverride = true;
+          localStorage.setItem('folio_font_manual', 'true');
+          applyFontSizeCssOnly(bodyFontSize + delta);
+          localStorage.setItem('folio_body_font_size', String(bodyFontSize));
 
           getSurfacePair(currentIdx).forEach(surface => {
             surface.querySelectorAll('.prose-body p').forEach(p => {
@@ -8580,10 +8757,250 @@
             if (magEnabled) refreshMagnifierClone();
           }, 120);
         };
+
+        fontValLbl.style.cursor = 'pointer';
+        fontValLbl.addEventListener('click', () => {
+          userManualFontOverride = false;
+          localStorage.setItem('folio_font_manual', 'false');
+          computeAndApplyUniformBookFontSize();
+          updateBookExtensionHeight();
+          setTimeout(() => {
+            rebuildActiveLeaderLines();
+            if (magEnabled) refreshMagnifierClone();
+          }, 120);
+          showToast(`已恢復全書自動無摺頁字級 (${bodyFontSize.toFixed(1)}px)`);
+        });
+        applyFontSizeCssOnly(bodyFontSize);
         btnFontDec.addEventListener('click', () => updateFontScale(-0.8));
         btnFontInc.addEventListener('click', () => updateFontScale(+0.8));
         mobFontDec.addEventListener('click', () => updateFontScale(-0.8));
         mobFontInc.addEventListener('click', () => updateFontScale(+0.8));
+
+        const DENSITY_LABELS = { relaxed: '少字', standard: '標準', compact: '多字' };
+        const EPUB_CAP_BY_DENSITY = { relaxed: 460, standard: 960, compact: 1480 };
+
+        function repaginateEpubBookByDensity(bookObj, densityKey, anchorPageIdx) {
+          if (!bookObj || !Array.isArray(bookObj.pages) || !bookObj.pages.length) return anchorPageIdx;
+          const cap = EPUB_CAP_BY_DENSITY[densityKey] || 960;
+          const units = [];
+          const anchorTargetIdx = typeof anchorPageIdx === 'number' ? anchorPageIdx : 0;
+          let anchorUnitRef = null;
+
+          bookObj.pages.forEach((pg, oldIdx) => {
+            const box = document.createElement('div');
+            box.innerHTML = pg.proseHtml || '';
+            box.querySelectorAll('.inline-crescent-well, .inline-user-note-well, .inline-mobile-annot-well').forEach(n => n.remove());
+
+            const trBox = document.createElement('div');
+            trBox.innerHTML = pg.translationHtml || '';
+            const trParagraphs = Array.from(trBox.children);
+
+            const blockNodes = Array.from(box.children).filter(el => el.matches('p, figure, blockquote, pre'));
+            if (!blockNodes.length && (box.innerHTML || '').trim()) {
+              const wrapP = document.createElement('p');
+              wrapP.innerHTML = box.innerHTML;
+              blockNodes.push(wrapP);
+            }
+
+            const notesArr = Array.isArray(pg.notes) ? pg.notes : [];
+            const lexObj = pg.lexicon || {};
+            const heartsArr = Array.isArray(pg.hearts) ? pg.hearts : [];
+            const userNotesArr = Array.isArray(pg.userNotes) ? pg.userNotes : [];
+            const qaArr = Array.isArray(pg.qaThreads) ? pg.qaThreads : [];
+            const frArr = Array.isArray(pg.furtherReading) ? pg.furtherReading : [];
+
+            const assignedNotes = new Set();
+            const assignedLex = new Set();
+            const assignedHearts = new Set();
+            const assignedUN = new Set();
+            const assignedQa = new Set();
+
+            blockNodes.forEach((node, bi) => {
+              const isFirstOfPage = bi === 0;
+              const isLastOfPage = bi === blockNodes.length - 1;
+              const txt = (node.textContent || '').trim();
+              const isCjk = /[\u4e00-\u9fff]/.test(txt);
+              const isFig = node.tagName.toLowerCase() === 'figure' || Boolean(node.querySelector('img'));
+              const weight = isFig ? 250 : Math.round(txt.length * (isCjk ? 2.0 : 1.0) + 14);
+              const isHeadingBreak = node.classList.contains('is-heading-line') && txt.length > 0;
+
+              const trIds = new Set(Array.from(node.querySelectorAll('.tr-token[data-tr]')).map(s => s.dataset.tr));
+              const matchedTrHtml = trParagraphs
+                .filter(tp => Array.from(tp.querySelectorAll('.tr-token[data-tr]')).some(s => trIds.has(s.dataset.tr)))
+                .map(tp => tp.outerHTML)
+                .join('\n');
+
+              const unitNotes = [];
+              const unitLex = {};
+              const unitHearts = [];
+              const unitUN = [];
+              const unitQa = [];
+
+              node.querySelectorAll('.annot-anchor[data-anchor]').forEach(a => {
+                const k = a.dataset.anchor;
+                const found = notesArr.find(n => n.key === k);
+                if (found && !assignedNotes.has(k)) { assignedNotes.add(k); unitNotes.push(found); }
+              });
+              node.querySelectorAll('.lex-word[data-lex]').forEach(w => {
+                const k = w.dataset.lex;
+                if (lexObj[k] && !assignedLex.has(k)) { assignedLex.add(k); unitLex[k] = lexObj[k]; }
+              });
+              heartsArr.forEach(h => {
+                if (assignedHearts.has(h.id)) return;
+                if (h.sourceKind === 'note' && unitNotes.some(n => n.key === h.sourceKey)) {
+                  assignedHearts.add(h.id); unitHearts.push(h);
+                } else if (h.sourceKind === 'lexicon' && unitLex[h.sourceKey]) {
+                  assignedHearts.add(h.id); unitHearts.push(h);
+                } else if (h.quote && txt.includes(h.quote.replace(/[◦¹²³⁴♥]/g, '').trim())) {
+                  assignedHearts.add(h.id); unitHearts.push(h);
+                }
+              });
+              userNotesArr.forEach(u => {
+                if (assignedUN.has(u.id)) return;
+                if (u.sourceKind === 'note' && unitNotes.some(n => n.key === u.sourceKey)) {
+                  assignedUN.add(u.id); unitUN.push(u);
+                } else if (u.sourceKind === 'lexicon' && unitLex[u.sourceKey]) {
+                  assignedUN.add(u.id); unitUN.push(u);
+                } else if (u.quote && txt.includes(u.quote.replace(/[◦¹²³⁴♥]/g, '').trim())) {
+                  assignedUN.add(u.id); unitUN.push(u);
+                }
+              });
+              qaArr.forEach(q => {
+                if (assignedQa.has(q.id)) return;
+                if (q.mountedAsNoteKey && unitNotes.some(n => n.key === q.mountedAsNoteKey)) {
+                  assignedQa.add(q.id); unitQa.push(q);
+                }
+              });
+
+              if (isLastOfPage) {
+                notesArr.forEach(n => { if (!assignedNotes.has(n.key)) { assignedNotes.add(n.key); unitNotes.push(n); } });
+                Object.entries(lexObj).forEach(([k, v]) => { if (!assignedLex.has(k)) { assignedLex.add(k); unitLex[k] = v; } });
+                heartsArr.forEach(h => { if (!assignedHearts.has(h.id)) { assignedHearts.add(h.id); unitHearts.push(h); } });
+                userNotesArr.forEach(u => { if (!assignedUN.has(u.id)) { assignedUN.add(u.id); unitUN.push(u); } });
+                qaArr.forEach(q => { if (!assignedQa.has(q.id)) { assignedQa.add(q.id); unitQa.push(q); } });
+              }
+
+              const u = {
+                html: node.outerHTML,
+                transHtml: matchedTrHtml || (isFirstOfPage && !trIds.size ? (pg.translationHtml || '') : ''),
+                weight,
+                isHeadingBreak,
+                headingText: isHeadingBreak ? txt : '',
+                oldTitle: pg.title || '',
+                oldTocId: pg.tocId || 'ch_1',
+                notes: unitNotes,
+                lexicon: unitLex,
+                hearts: unitHearts,
+                userNotes: unitUN,
+                qaThreads: unitQa,
+                furtherReading: isLastOfPage ? frArr : []
+              };
+              if (oldIdx === anchorTargetIdx && isFirstOfPage) anchorUnitRef = u;
+              units.push(u);
+            });
+          });
+
+          if (!units.length) return anchorTargetIdx;
+
+          const newPages = [];
+          let curUnits = [];
+          let curWeight = 0;
+          let newAnchorPageIdx = 0;
+
+          const flushNewPage = () => {
+            if (!curUnits.length) return;
+            const pIdx = newPages.length;
+            if (curUnits.includes(anchorUnitRef)) newAnchorPageIdx = pIdx;
+            const firstH = curUnits.find(u => u.headingText || u.oldTitle);
+            newPages.push({
+              pageIndex: pIdx,
+              folio: String(pIdx + 1),
+              tocId: firstH?.oldTocId || curUnits[0].oldTocId || 'ch_1',
+              title: curUnits.find(u => u.headingText)?.headingText || curUnits[0].oldTitle || '',
+              tag: `P.${pIdx + 1}`,
+              proseHtml: curUnits.map(u => u.html).join('\n'),
+              translationHtml: curUnits.map(u => u.transHtml).filter(Boolean).join('\n'),
+              lexicon: Object.assign({}, ...curUnits.map(u => u.lexicon)),
+              notes: curUnits.flatMap(u => u.notes),
+              furtherReading: curUnits.flatMap(u => u.furtherReading),
+              hearts: curUnits.flatMap(u => u.hearts),
+              userNotes: curUnits.flatMap(u => u.userNotes),
+              qaThreads: curUnits.flatMap(u => u.qaThreads)
+            });
+            curUnits = [];
+            curWeight = 0;
+          };
+
+          units.forEach(u => {
+            if (u.isHeadingBreak && curWeight > cap * 0.45) flushNewPage();
+            else if (curWeight + u.weight > cap * 1.12 && curWeight > cap * 0.35) flushNewPage();
+            curUnits.push(u);
+            curWeight += u.weight;
+            if (curWeight >= cap) flushNewPage();
+          });
+          flushNewPage();
+
+          // Update TOC startPage accurately to match relocated headings
+          if (Array.isArray(bookObj.toc)) {
+            bookObj.toc.forEach(ch => {
+              const cleanT = String(ch.title || '').trim();
+              const hit = newPages.find(pg => (pg.title && cleanT && (pg.title.includes(cleanT) || cleanT.includes(pg.title))) || pg.tocId === ch.id);
+              if (hit) ch.startPage = hit.pageIndex + 1;
+            });
+          }
+
+          bookObj.pages = newPages;
+          bookObj.meta.updatedAt = new Date().toISOString();
+          FolioLibraryState.saveLocalBook(bookObj);
+          const idxRow = FolioLibraryState.index.find(b => b.bookId === bookObj.bookId);
+          if (idxRow) idxRow.totalPages = newPages.length;
+          FolioLibraryState.saveLocalCache();
+          if (FolioVault.getGasUrl()) {
+            FolioCloud.post('replaceBookPages', { bookId: bookObj.bookId, pages: newPages }).catch(() => {});
+          }
+          return newAnchorPageIdx;
+        }
+
+        const syncDensityUi = () => {
+          document.documentElement.dataset.textDensity = textDensity;
+          const lbl = DENSITY_LABELS[textDensity] || '標準';
+          const dVal = document.getElementById('density-val-lbl');
+          const dMob = document.getElementById('mob-density-label');
+          const dBtn = document.getElementById('toggle-text-density');
+          if (dVal) dVal.textContent = lbl;
+          if (dMob) dMob.textContent = lbl;
+          if (dBtn) dBtn.dataset.tip = `單頁字量排版：${lbl}（行距不變 · 點擊切換少字／標準／多字）`;
+        };
+        syncDensityUi();
+
+        const cycleTextDensity = async () => {
+          const order = ['relaxed', 'standard', 'compact'];
+          textDensity = order[(order.indexOf(textDensity) + 1) % 3];
+          localStorage.setItem('folio_text_density', textDensity);
+          userManualFontOverride = false;
+          localStorage.setItem('folio_font_manual', 'false');
+          syncDensityUi();
+          if (FolioLibraryState?.activeBookId) {
+            const info = getCurrentContentPageInfo();
+            const bk = FolioLibraryState.loadLocalBook(FolioLibraryState.activeBookId);
+            if (bk && bk.meta?.bookType === 'epub' && bk.pages?.length) {
+              const targetPage = repaginateEpubBookByDensity(bk, textDensity, info.contentIdx);
+              await loadBookIntoReader(bk.bookId, info.contentIdx !== null ? targetPage : null, {
+                skipCloud: true,
+                preserveSpreadIdx: info.contentIdx === null ? currentIdx : undefined
+              });
+            } else {
+              await loadBookIntoReader(FolioLibraryState.activeBookId, info.contentIdx, { skipCloud: true, preserveSpreadIdx: currentIdx });
+            }
+          } else {
+            computeAndApplyUniformBookFontSize();
+            updateBookExtensionHeight();
+            setTimeout(rebuildActiveLeaderLines, 120);
+          }
+          showToast(`單頁字量已排為「${DENSITY_LABELS[textDensity]}」· 全書統一字級 ${bodyFontSize.toFixed(1)}px`);
+        };
+        document.getElementById('toggle-text-density')?.addEventListener('click', cycleTextDensity);
+        document.getElementById('mob-text-density')?.addEventListener('click', cycleTextDensity);
 
         document.querySelectorAll('.theme-swatch[data-set-theme]').forEach(sw => {
           sw.addEventListener('click', () => {
@@ -8806,8 +9223,15 @@
           };
 
           let isDragging = false;
-          track.addEventListener('pointerdown', e => { isDragging = true; track.setPointerCapture(e.pointerId); applyWave(e.clientY); });
-          track.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || isDragging) { openDrawer(); applyWave(e.clientY); } });
+          track.addEventListener('pointerdown', e => {
+            if (e.pointerType !== 'mouse') return;
+            isDragging = true;
+            track.setPointerCapture(e.pointerId);
+            applyWave(e.clientY);
+          });
+          track.addEventListener('pointermove', e => {
+            if (e.pointerType === 'mouse' || isDragging) { openDrawer(); applyWave(e.clientY); }
+          });
           track.addEventListener('pointerup', e => {
             if (isDragging) {
               isDragging = false;
@@ -8816,31 +9240,17 @@
                 const targetIdx = SPREADS.findIndex(s => s.id === chosen.dataset.target);
                 if (targetIdx !== -1) goToSpread(targetIdx);
               }
-              if (e.pointerType !== 'mouse') closeAllDrawers();
             }
           });
           track.addEventListener('pointerleave', () => { if (!isDragging) resetWave(); });
         });
       }
 
-      // 15. Device-Adaptive Floating Guidance (Desktop: Hover Tooltip + Single Click | Tablet/Mobile: 2-Tap Confirm)
+      // 15. Single-Tap Direct Action + Desktop Hover Tooltip (No 2-Tap Blocking)
       function initTwoStepGuidedButtons() {
-        let armedBtn = null;
         let hoveredBtn = null;
-        let armTimer = null;
-        let lastPointerType = 'mouse';
-
-        const prefersTouchTap = () =>
-          lastPointerType === 'touch' ||
-          window.matchMedia('(hover: none), (pointer: coarse)').matches ||
-          isMobileViewport();
 
         const hideGuide = () => {
-          clearTimeout(armTimer);
-          if (armedBtn) {
-            armedBtn.classList.remove('is-armed');
-            armedBtn = null;
-          }
           hoveredBtn = null;
           guideTooltip.classList.remove('is-visible');
         };
@@ -8858,7 +9268,6 @@
         };
 
         const showHoverGuide = btn => {
-          clearTimeout(armTimer);
           hoveredBtn = btn;
           guideTextEl.textContent = btn.dataset.tip || '';
           guideSubEl.style.display = 'none';
@@ -8866,85 +9275,33 @@
           positionGuide(btn);
         };
 
-        const armTouchButton = btn => {
-          clearTimeout(armTimer);
-          if (armedBtn && armedBtn !== btn) armedBtn.classList.remove('is-armed');
-          armedBtn = btn;
-          btn.classList.add('is-armed');
-          guideTextEl.textContent = btn.dataset.tip || '';
-          guideSubEl.style.display = '';
-          guideSubEl.textContent = '再點一下確認';
-          guideTooltip.classList.add('is-visible');
-          positionGuide(btn);
-          armTimer = setTimeout(hideGuide, 3200);
-        };
-
-        document.addEventListener('pointerdown', e => {
-          lastPointerType = e.pointerType || 'mouse';
-        }, { passive: true });
-
-        // Desktop: hover shows guidance immediately, single click confirms directly
         document.addEventListener('pointerover', e => {
-          if (e.pointerType === 'touch' || prefersTouchTap()) return;
+          if (e.pointerType === 'touch') return;
           const btn = e.target.closest('button[data-tip]');
           if (btn && btn !== hoveredBtn) showHoverGuide(btn);
         });
         document.addEventListener('pointerout', e => {
-          if (e.pointerType === 'touch' || prefersTouchTap()) return;
+          if (e.pointerType === 'touch') return;
           const btn = e.target.closest('button[data-tip]');
           if (btn && (!e.relatedTarget || !btn.contains(e.relatedTarget))) {
             if (hoveredBtn === btn) hideGuide();
           }
         });
-
         document.addEventListener('click', e => {
           const btn = e.target.closest('button[data-tip]');
-          if (!btn) {
+          if (!btn || isMobileViewport()) {
             hideGuide();
             return;
           }
-
-          // Desktop mouse: 1-click immediate execution + update hovered tooltip text
-          if (!prefersTouchTap()) {
-            setTimeout(() => {
-              if (hoveredBtn === btn && document.body.contains(btn)) {
-                guideTextEl.textContent = btn.dataset.tip || '';
-                positionGuide(btn);
-              } else {
-                hideGuide();
-              }
-            }, 0);
-            return;
-          }
-
-          if (btn.dataset.directTap === 'true') {
-            hideGuide();
-            return;
-          }
-
-          // Tablet / Mobile touch: 1st tap shows guidance, 2nd tap confirms
-          if (armedBtn !== btn) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            armTouchButton(btn);
-            return;
-          }
-
-          if (btn.dataset.tipRepeat === 'true') {
-            clearTimeout(armTimer);
-            setTimeout(() => {
-              if (armedBtn === btn) {
-                guideTextEl.textContent = btn.dataset.tip || '';
-                guideSubEl.style.display = '';
-                guideSubEl.textContent = '已執行 · 可連續點擊';
-                positionGuide(btn);
-                armTimer = setTimeout(hideGuide, 2400);
-              }
-            }, 0);
-          } else {
-            setTimeout(hideGuide, 0);
-          }
-        }, true);
+          setTimeout(() => {
+            if (hoveredBtn === btn && document.body.contains(btn)) {
+              guideTextEl.textContent = btn.dataset.tip || '';
+              positionGuide(btn);
+            } else {
+              hideGuide();
+            }
+          }, 0);
+        });
 
         document.addEventListener('keydown', e => {
           if (e.key === 'Escape') hideGuide();
@@ -9888,15 +10245,30 @@
 
           const view = new DataView(buf);
           let fontBuf = buf;
-          // Detect 'ttcf' header (0x74746366) and unwrap Face 0 into a standalone SFNT TTF buffer
+          // Detect 'ttcf' header (0x74746366) and unwrap TW/TC face (preferring TW over JP Face 0) into standalone SFNT TTF
           if (view.getUint32(0, false) === 0x74746366) {
-            const offset0 = view.getUint32(12, false);
-            const numTables = view.getUint16(offset0 + 4, false);
+            const numFonts = view.getUint32(8, false);
+            let chosenOffset = view.getUint32(12, false);
+            const dec = new TextDecoder('utf-16be');
+            for (let fi = 0; fi < Math.min(numFonts, 8); fi++) {
+              const off = view.getUint32(12 + fi * 4, false);
+              const nTbl = view.getUint16(off + 4, false);
+              for (let ti = 0; ti < nTbl; ti++) {
+                const rp = off + 12 + ti * 16;
+                if (view.getUint32(rp, false) === 0x6E616D65) { // 'name'
+                  const nOff = view.getUint32(rp + 8, false);
+                  const nLen = view.getUint32(rp + 12, false);
+                  const nameStr = dec.decode(new Uint8Array(buf, nOff, Math.min(nLen, 1024)));
+                  if (/TW|TC/i.test(nameStr)) { chosenOffset = off; fi = numFonts; break; }
+                }
+              }
+            }
+            const numTables = view.getUint16(chosenOffset + 4, false);
             const headerSize = 12 + numTables * 16;
             let totalSize = headerSize;
             const tables = [];
             for (let i = 0; i < numTables; i++) {
-              const recPos = offset0 + 12 + i * 16;
+              const recPos = chosenOffset + 12 + i * 16;
               const tOffset = view.getUint32(recPos + 8, false);
               const tLen = view.getUint32(recPos + 12, false);
               tables.push({ recPos, tOffset, tLen, padded: (tLen + 3) & ~3 });
@@ -9904,7 +10276,7 @@
             }
             const out = new Uint8Array(totalSize);
             const outView = new DataView(out.buffer);
-            out.set(new Uint8Array(buf, offset0, 12), 0);
+            out.set(new Uint8Array(buf, chosenOffset, 12), 0);
             let writePos = headerSize;
             for (let i = 0; i < numTables; i++) {
               const t = tables[i];
@@ -9921,7 +10293,7 @@
           const face = new FontFace('GenSenRounded', fontBuf, {
             weight: '400 700',
             style: 'normal',
-            unicodeRange: 'U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF, U+20000-2FA1F'
+            unicodeRange: 'U+2000-206F, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF, U+20000-2FA1F'
           });
           await face.load();
           document.fonts.add(face);
@@ -9965,6 +10337,7 @@
           if (nowMobile) {
             mobileFeedEl.querySelectorAll('.page-surface').forEach(s => syncMobileSurfaceInterleavedNotes(s));
           }
+          if (typeof window._folioComputeUniformFont === 'function') window._folioComputeUniformFont();
           updateBookExtensionHeight();
           rebuildActiveLeaderLines();
           if (magEnabled) refreshMagnifierClone();
@@ -11683,8 +12056,9 @@
         if (!pList.length) return [{ proseTokens: [], transTokens: [] }];
 
         const totalWeight = pList.reduce((acc, t) => acc + estimateTokenWeight(t), 0);
-        const TARGET_CAPACITY = 660;
-        if (totalWeight <= 780) {
+        const capByDensity = { relaxed: 460, standard: 820, compact: 1250 };
+        const TARGET_CAPACITY = capByDensity[textDensity] || 820;
+        if (totalWeight <= TARGET_CAPACITY * 1.18) {
           return [{
             proseTokens: pList,
             transTokens: pList.map(t => tMap.get(t.id)).filter(Boolean)
@@ -11703,9 +12077,9 @@
           const remainingWeight = pList.slice(i + 1).reduce((a, t) => a + estimateTokenWeight(t), 0);
           const isSentenceEnd = /[.!?。！？；;]["”’）)]?$/.test((tok.text || '').trim());
           const shouldSplit =
-            (tok.paragraphEnd && curWeight >= 540 && remainingWeight >= 140) ||
+            (tok.paragraphEnd && curWeight >= TARGET_CAPACITY * 0.82 && remainingWeight >= 140) ||
             (isSentenceEnd && curWeight >= TARGET_CAPACITY && remainingWeight >= 150) ||
-            (curWeight >= 760 && remainingWeight >= 140);
+            (curWeight >= TARGET_CAPACITY * 1.15 && remainingWeight >= 140);
 
           if (shouldSplit) {
             if (!curTokens[curTokens.length - 1].paragraphEnd) {
@@ -12848,6 +13222,7 @@ ${textRes.body || ''}
         initBookGeometry();
         initMobileFeed();
         rebuildDrawerTocTracks();
+        if (typeof window._folioComputeUniformFont === 'function') window._folioComputeUniformFont(bookObj);
         applyLeafLayout(currentIdx, false);
         if (isMobileViewport()) setActiveMobilePage(currentMobilePage);
       }
@@ -16451,13 +16826,13 @@ ${plainProse}
               let tokCounter = 1;
 
               const BLOCK_CHILD_SEL = 'h1, h2, h3, h4, h5, h6, p, blockquote, pre, ul, ol, li, table, section, article, div, figure';
-              const pushTextBlock = (txt, isHeading, chapHeading, isCenter = false) => {
-                const isCjk = /[\u4e00-\u9fff]{3,}/.test(txt);
+              const pushTextBlock = (txt, isHeading, chapHeading, isCenter = false, isMajorBreak = false) => {
+                const isCjk = /[\u4e00-\u9fff]/.test(txt);
                 const toSentenceSpans = (str) => {
                   const sents = str.match(/[^.!?。！？；;\n]+[.!?。！？；;\n]*["”’）)]?/g) || [str];
                   return sents.map(s => s.trim()).filter(Boolean).map(s => `<span class="tr-token" data-tr="t${tokCounter++}">${escapeHtml(s)}</span>`).join(isCjk ? '' : ' ');
                 };
-                const maxChunkChars = isCjk ? 280 : 580;
+                const maxChunkChars = isCjk ? 720 : 1400;
                 const classes = [];
                 if (isCjk) classes.push('is-cjk');
                 if (isHeading) classes.push('is-heading-line', 'align-left');
@@ -16466,9 +16841,9 @@ ${plainProse}
                 if (txt.length <= maxChunkChars || isHeading) {
                   blocks.push({
                     html: `<p${clsAttr}>${toSentenceSpans(txt)}</p>`,
-                    weight: txt.length * (isCjk ? 2.15 : 1.0) + 52,
+                    weight: txt.length * (isCjk ? 2.0 : 1.0) + 14,
                     chapterTitle: isHeading ? txt : chapHeading,
-                    isChapterStart: isHeading
+                    isChapterStart: Boolean(isHeading && isMajorBreak)
                   });
                   return;
                 }
@@ -16476,7 +16851,7 @@ ${plainProse}
                 pieces.map(s => s.trim()).filter(Boolean).forEach(part => {
                   blocks.push({
                     html: `<p${isCjk ? ' class="is-cjk"' : ''}>${toSentenceSpans(part)}</p>`,
-                    weight: part.length * (isCjk ? 2.15 : 1.0) + 46,
+                    weight: part.length * (isCjk ? 2.0 : 1.0) + 14,
                     chapterTitle: chapHeading,
                     isChapterStart: false
                   });
@@ -16523,7 +16898,7 @@ ${plainProse}
                     const txt = (node.textContent || '').replace(/\s+/g, ' ').trim();
                     if (txt) {
                       const alignStyle = (node.getAttribute('style') || '') + ' ' + (node.className || '');
-                      pushTextBlock(txt, isHeading, chapHeading, /center/i.test(alignStyle));
+                      pushTextBlock(txt, isHeading, chapHeading, /center/i.test(alignStyle), /^h[12]$/.test(tag));
                     }
                     return;
                   }
@@ -16582,16 +16957,17 @@ ${plainProse}
                 pageChapTitle = '';
               };
 
+              const epubCap = ({ relaxed: 460, standard: 960, compact: 1480 })[textDensity] || 960;
               blocks.forEach(b => {
-                if (b.isChapterStart && curWeight > 240) flushPage();
-                else if (curWeight + b.weight > 720 && curWeight > 180) flushPage();
+                if (b.isChapterStart && curWeight > epubCap * 0.42) flushPage();
+                else if (curWeight + b.weight > epubCap * 1.12 && curWeight > epubCap * 0.35) flushPage();
                 if (b.isChapterStart && b.chapterTitle) {
                   pageChapTitle = b.chapterTitle;
                   toc.push({ id: `ch_${toc.length + 1}`, title: b.chapterTitle.slice(0, 32), startPage: pages.length + 1 });
                 }
                 curHtml.push(b.html);
                 curWeight += b.weight;
-                if (curWeight >= 680) flushPage();
+                if (curWeight >= epubCap) flushPage();
               });
               flushPage();
               if (!toc.length) toc.push({ id: 'ch_1', title: `I. ${title}`, startPage: 1 });
