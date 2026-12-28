@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=Roboto+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet" />
 
-  <!-- GitHub Traditional Chinese Fonts: GenSenRounded-R.ttc (Unified) & 手寫字型.TTF (Annotations Only) -->
+  <!-- GitHub Traditional Chinese Font: GenSenRounded-R.ttc (Unified) -->
   <style>
     @font-face {
       font-family: 'GenSenRounded';
@@ -34,16 +34,6 @@
         url('https://cdn.jsdelivr.net/gh/mmourmc-gif/my-fonts@main/GenSenRounded-R.ttc') format('collection'),
         url('https://cdn.jsdelivr.net/gh/mmourmc-gif/my-fonts@main/GenSenRounded-R.ttc'),
         url('https://raw.githubusercontent.com/mmourmc-gif/my-fonts/main/GenSenRounded-R.ttc');
-      font-weight: 400 700;
-      font-style: normal;
-      font-display: swap;
-      unicode-range: U+2000-206F, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF, U+20000-2FA1F;
-    }
-    @font-face {
-      font-family: 'HandwritingNote';
-      src:
-        url('https://cdn.jsdelivr.net/gh/mmourmc-gif/my-fonts@main/%E6%89%8B%E5%AF%AB%E5%AD%97%E5%9E%8B.TTF') format('truetype'),
-        url('https://raw.githubusercontent.com/mmourmc-gif/my-fonts/main/%E6%89%8B%E5%AF%AB%E5%AD%97%E5%9E%8B.TTF') format('truetype');
       font-weight: 400 700;
       font-style: normal;
       font-display: swap;
@@ -83,7 +73,7 @@
       --font-display: "p22-flw-exhibition", sans-serif;
       --font-body: "Roboto Mono", "GenSenRounded", "GenSenRounded TW", "Noto Sans TC", sans-serif;
       --font-zh: "Roboto Mono", "GenSenRounded", "GenSenRounded TW", "Noto Sans TC", "PingFang TC", sans-serif;
-      --font-note-zh: "Roboto Mono", "HandwritingNote", "GenSenRounded", serif;
+      --font-note-zh: "Roboto Mono", "GenSenRounded", "GenSenRounded TW", "Noto Sans TC", "PingFang TC", sans-serif;
       --font-note-1: "p22-franklin-caslon", sans-serif;
       --font-note-2: "p22-franklin-caslon", sans-serif;
       --font-hud: "PT Sans", "GenSenRounded", "GenSenRounded TW", sans-serif;
@@ -9124,12 +9114,16 @@
           });
           flushNewPage();
 
-          // Update TOC startPage accurately to match relocated headings
+          // Update TOC startPage accurately to match relocated headings and prune orphaned chapters
           if (Array.isArray(bookObj.toc)) {
-            bookObj.toc.forEach(ch => {
+            bookObj.toc = bookObj.toc.filter(ch => {
               const cleanT = String(ch.title || '').trim();
               const hit = newPages.find(pg => (pg.title && cleanT && (pg.title.includes(cleanT) || cleanT.includes(pg.title))) || pg.tocId === ch.id);
-              if (hit) ch.startPage = hit.pageIndex + 1;
+              if (hit) {
+                ch.startPage = hit.pageIndex + 1;
+                return true;
+              }
+              return (Number(ch.startPage) || 1) <= newPages.length;
             });
           }
 
@@ -12022,7 +12016,111 @@
         pipePill.classList.add('is-minimized');
       });
 
-      function enqueueTrackedTask({ bookId, pageIndex, bookTitle, folio, stageLabel, run }) {
+      const FolioJobStore = {
+        _dbPromise: null,
+        _open() {
+          if (this._dbPromise) return this._dbPromise;
+          this._dbPromise = new Promise((resolve) => {
+            if (typeof indexedDB === 'undefined') { resolve(null); return; }
+            try {
+              const req = indexedDB.open('folio_bg_jobs_db', 1);
+              req.onupgradeneeded = () => {
+                const db = req.result;
+                if (!db.objectStoreNames.contains('jobs')) {
+                  db.createObjectStore('jobs', { keyPath: 'jobId' });
+                }
+              };
+              req.onsuccess = () => resolve(req.result);
+              req.onerror = () => resolve(null);
+            } catch (_) { resolve(null); }
+          });
+          return this._dbPromise;
+        },
+        _serialize(job) {
+          if (!job || !job.jobId) return null;
+          return {
+            jobId: job.jobId,
+            bookId: job.bookId || '',
+            pageIndex: typeof job.pageIndex === 'number' ? job.pageIndex : null,
+            bookTitle: job.bookTitle || '',
+            folio: job.folio || '',
+            chapterTag: job.chapterTag || '',
+            highQuality: Boolean(job.highQuality),
+            cleanBase64: job.cleanBase64 || '',
+            annotatedBase64: job.annotatedBase64 || '',
+            hasHighlights: Boolean(job.hasHighlights),
+            preScannedS1: job.preScannedS1 || null,
+            checkpoint: job.checkpoint || null,
+            status: job.status || 'queued',
+            stageLabel: job.stageLabel || '',
+            progressPct: Number(job.progressPct || 10),
+            previewLog: job.previewLog || '',
+            taskMeta: job.taskMeta || null,
+            resultPageIndex: typeof job.resultPageIndex === 'number' ? job.resultPageIndex : null,
+            createdAt: job.createdAt || new Date().toISOString()
+          };
+        },
+        async save(job) {
+          try {
+            if (!job || job.status === 'done') return this.remove(job?.jobId);
+            if (typeof job.customRun === 'function' && !job.taskMeta) return;
+            const db = await this._open();
+            const record = this._serialize(job);
+            if (!db || !record) return;
+            await new Promise((resolve) => {
+              const tx = db.transaction('jobs', 'readwrite');
+              tx.objectStore('jobs').put(record);
+              tx.oncomplete = resolve;
+              tx.onerror = resolve;
+            });
+          } catch (_) {}
+        },
+        async remove(jobId) {
+          if (!jobId) return;
+          try {
+            const db = await this._open();
+            if (!db) return;
+            await new Promise((resolve) => {
+              const tx = db.transaction('jobs', 'readwrite');
+              tx.objectStore('jobs').delete(jobId);
+              tx.oncomplete = resolve;
+              tx.onerror = resolve;
+            });
+          } catch (_) {}
+        },
+        async loadAll() {
+          try {
+            const db = await this._open();
+            if (!db) return [];
+            return await new Promise((resolve) => {
+              const tx = db.transaction('jobs', 'readonly');
+              const req = tx.objectStore('jobs').getAll();
+              req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+              req.onerror = () => resolve([]);
+            });
+          } catch (_) { return []; }
+        }
+      };
+
+      let pipelineWakeLock = null;
+      async function acquirePipelineWakeLock() {
+        try {
+          if (document.visibilityState === 'visible' && 'wakeLock' in navigator && !pipelineWakeLock) {
+            pipelineWakeLock = await navigator.wakeLock.request('screen');
+            pipelineWakeLock.addEventListener('release', () => { pipelineWakeLock = null; });
+          }
+        } catch (_) {}
+      }
+      function releasePipelineWakeLock() {
+        try {
+          if (pipelineWakeLock) {
+            pipelineWakeLock.release().catch(() => {});
+            pipelineWakeLock = null;
+          }
+        } catch (_) {}
+      }
+
+      function enqueueTrackedTask({ bookId, pageIndex, bookTitle, folio, stageLabel, taskMeta, run }) {
         const task = {
           jobId: 'task_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
           bookId: bookId || '',
@@ -12033,9 +12131,11 @@
           stageLabel: stageLabel || '排隊等候中...',
           progressPct: 10,
           previewLog: '',
+          taskMeta: taskMeta || null,
           customRun: run
         };
         FolioLibraryState.pipelineQueue.push(task);
+        FolioJobStore.save(task);
         renderPipelineMonitor();
         processPipelineQueue();
         return task;
@@ -12758,8 +12858,10 @@
         const appendPreview = (line) => {
           job.previewLog = (job.previewLog ? job.previewLog + '\n\n' : '') + line;
         };
+        job.checkpoint = job.checkpoint || {};
         const updateJob = (patch) => {
           Object.assign(job, patch);
+          FolioJobStore.save(job);
           renderPipelineMonitor();
         };
 
@@ -12807,8 +12909,8 @@
         const carryover = bookObj.carryover || { pendingFragment: '', tailContext: '', fromPageNumber: null };
 
         // Optional original scan backup
-        let scanImageUrl = '';
-        if (FolioVault.getBackupScans()) {
+        let scanImageUrl = job.checkpoint.scanImageUrl || '';
+        if (!scanImageUrl && FolioVault.getBackupScans() && job.cleanBase64) {
           updateJob({ stageLabel: '備份書頁原圖至 Google Drive...', progressPct: 14 });
           const up = await FolioCloud.post('uploadImage', {
             kind: 'scan',
@@ -12817,11 +12919,16 @@
             mimeType: 'image/jpeg'
           });
           scanImageUrl = up.url;
+          job.checkpoint.scanImageUrl = scanImageUrl;
+          FolioJobStore.save(job);
         }
 
         // ---------------- STAGE 1 ----------------
         let s1;
-        if (job.preScannedS1) {
+        if (job.checkpoint.s1) {
+          updateJob({ stageLabel: '從斷點恢復 Stage 1 轉錄資料，接續分析...', progressPct: 25 });
+          s1 = job.checkpoint.s1;
+        } else if (job.preScannedS1) {
           updateJob({ stageLabel: '已採用您確認的掃描文字與選取標記，進入 Stage 2...', progressPct: 24 });
           s1 = job.preScannedS1;
         } else {
@@ -12906,28 +13013,43 @@
           }
         }
 
+        job.checkpoint.s1 = s1;
+        job.cleanBase64 = '';
+        job.annotatedBase64 = '';
+
         const baseFolioStr = job.folio || s1.detectedFolio || String((bookObj.pages || []).length + 1);
-        const updatedToc = Array.isArray(bookObj.toc) ? bookObj.toc.slice() : [];
-        let currentTocId = updatedToc.length ? updatedToc[updatedToc.length - 1].id : 'ch_1';
-        const firstNewPageNum = (bookObj.pages || []).length + 1;
-        if (s1.detectedChapter && s1.detectedChapter.isNewChapter && s1.detectedChapter.tocTitleBilingual) {
-          currentTocId = 'ch_' + (updatedToc.length + 1);
-          updatedToc.push({
-            id: currentTocId,
-            title: s1.detectedChapter.tocTitleBilingual,
-            startPage: firstNewPageNum
-          });
-        } else if (!updatedToc.length) {
-          updatedToc.push({ id: 'ch_1', title: `I. ${meta.title}`, startPage: 1 });
+        const updatedToc = Array.isArray(job.checkpoint.updatedToc)
+          ? job.checkpoint.updatedToc
+          : (Array.isArray(bookObj.toc) ? bookObj.toc.slice() : []);
+        let currentTocId = job.checkpoint.currentTocId || (updatedToc.length ? updatedToc[updatedToc.length - 1].id : 'ch_1');
+        if (!job.checkpoint.updatedToc) {
+          const firstNewPageNum = (bookObj.pages || []).length + 1;
+          if (s1.detectedChapter && s1.detectedChapter.isNewChapter && s1.detectedChapter.tocTitleBilingual) {
+            currentTocId = 'ch_' + (updatedToc.length + 1);
+            updatedToc.push({
+              id: currentTocId,
+              title: s1.detectedChapter.tocTitleBilingual,
+              startPage: firstNewPageNum
+            });
+          } else if (!updatedToc.length) {
+            updatedToc.push({ id: 'ch_1', title: `I. ${meta.title}`, startPage: 1 });
+          }
+          job.checkpoint.updatedToc = updatedToc;
+          job.checkpoint.currentTocId = currentTocId;
         }
 
         // Auto-paginate scanned content if dense
         const pageChunks = paginateStage1Tokens(s1.proseTokens || [], s1.transTokens || []);
         const totalChunks = pageChunks.length;
         bookObj.pages = Array.isArray(bookObj.pages) ? bookObj.pages : [];
-        let firstCreatedPageIdx = bookObj.pages.length;
+        let firstCreatedPageIdx = typeof job.checkpoint.firstCreatedPageIdx === 'number'
+          ? job.checkpoint.firstCreatedPageIdx
+          : bookObj.pages.length;
+        job.checkpoint.firstCreatedPageIdx = firstCreatedPageIdx;
+        const startChunkIdx = Math.min(totalChunks, Number(job.checkpoint.completedChunks || 0));
+        FolioJobStore.save(job);
 
-        for (let cIdx = 0; cIdx < totalChunks; cIdx++) {
+        for (let cIdx = startChunkIdx; cIdx < totalChunks; cIdx++) {
           const chunk = pageChunks[cIdx];
           const chunkProse = chunk.proseTokens.map(t => t.text).join(' ');
           const chunkFolio = totalChunks > 1 ? `${baseFolioStr}·${cIdx + 1}` : String(baseFolioStr);
@@ -13353,6 +13475,8 @@ ${textRes.body || ''}
               console.warn('Cloud savePage warning:', cloudSaveErr);
             }
           }
+          job.checkpoint.completedChunks = cIdx + 1;
+          FolioJobStore.save(job);
         }
 
         const idxRow = FolioLibraryState.index.find(b => b.bookId === job.bookId);
@@ -13367,13 +13491,23 @@ ${textRes.body || ''}
           stageLabel: totalChunks > 1 ? `完成！已自動分為 ${totalChunks} 頁寫入書冊` : `完成！已加入第 ${baseFolioStr} 頁`,
           progressPct: 100
         });
+        FolioJobStore.remove(job.jobId);
         showToast(`《${meta.title}》${totalChunks > 1 ? `已自動分為 ${totalChunks} 頁` : `第 ${baseFolioStr} 頁`}產出完成！`);
+      }
+
+      function isTransientBgError(err) {
+        const msg = String(err?.message || err || '');
+        return document.visibilityState !== 'visible'
+          || navigator.onLine === false
+          || err?.name === 'AbortError'
+          || /Failed to fetch|Load failed|NetworkError|network|timeout|逾時|滿載|429/i.test(msg);
       }
 
       let isQueueRunning = false;
       async function processPipelineQueue() {
         if (isQueueRunning) return;
         isQueueRunning = true;
+        acquirePipelineWakeLock();
         try {
           while (true) {
             const nextJob = FolioLibraryState.pipelineQueue.find(j => j.status === 'queued');
@@ -13381,31 +13515,106 @@ ${textRes.body || ''}
             try {
               if (typeof nextJob.customRun === 'function') {
                 nextJob.status = 'running';
+                FolioJobStore.save(nextJob);
                 renderPipelineMonitor();
                 await nextJob.customRun((lbl, pct, prev) => {
                   nextJob.stageLabel = lbl;
                   if (typeof pct === 'number') nextJob.progressPct = pct;
                   if (prev) nextJob.previewLog = prev;
+                  FolioJobStore.save(nextJob);
                   renderPipelineMonitor();
                 });
                 nextJob.status = 'done';
                 nextJob.progressPct = 100;
+                FolioJobStore.remove(nextJob.jobId);
                 renderPipelineMonitor();
               } else {
                 await runFourStagePipeline(nextJob);
               }
             } catch (err) {
+              if (isTransientBgError(err)) {
+                if (document.visibilityState !== 'visible' || navigator.onLine === false) {
+                  nextJob.status = 'queued';
+                  nextJob.stageLabel = '裝置進入背景或離線，返回畫面後自動接續...';
+                  FolioJobStore.save(nextJob);
+                  renderPipelineMonitor();
+                  break;
+                }
+                nextJob._autoRetryCount = (nextJob._autoRetryCount || 0) + 1;
+                if (nextJob._autoRetryCount <= 2) {
+                  nextJob.status = 'queued';
+                  nextJob.stageLabel = `網路短暫中斷，自動重連續跑 (${nextJob._autoRetryCount}/2)...`;
+                  FolioJobStore.save(nextJob);
+                  renderPipelineMonitor();
+                  await new Promise(r => setTimeout(r, 2000));
+                  continue;
+                }
+              }
               nextJob.status = 'error';
               nextJob.stageLabel = '失敗：' + err.message;
+              FolioJobStore.save(nextJob);
               renderPipelineMonitor();
               showToast('AI 作業中斷：' + err.message, 4500);
             }
           }
         } finally {
           isQueueRunning = false;
+          if (!FolioLibraryState.pipelineQueue.some(j => j.status === 'queued' || j.status === 'running')) {
+            releasePipelineWakeLock();
+          }
           renderPipelineMonitor();
         }
       }
+
+      function resumePendingPipelineJobs() {
+        const hasPending = FolioLibraryState.pipelineQueue.some(j => j.status === 'queued');
+        if (hasPending && !isQueueRunning && navigator.onLine !== false) {
+          processPipelineQueue();
+        } else if (isQueueRunning && document.visibilityState === 'visible') {
+          acquirePipelineWakeLock();
+        }
+      }
+
+      async function restorePendingPipelineJobsFromDb() {
+        const savedJobs = await FolioJobStore.loadAll();
+        if (!savedJobs.length) return;
+        let restoredAny = false;
+        for (const j of savedJobs) {
+          if (!j || j.status === 'done') {
+            await FolioJobStore.remove(j?.jobId);
+            continue;
+          }
+          if (j.taskMeta && j.taskMeta.kind === 'enrichPage') {
+            await FolioJobStore.remove(j.jobId);
+            const bk = FolioLibraryState.loadLocalBook(j.taskMeta.bookId);
+            if (bk && (bk.meta?.bookType !== 'pdf' || FolioPdfSession.docs.has(j.taskMeta.bookId))) {
+              window.FolioStudio?.enrichExistingPageWithAi?.(j.taskMeta.bookId, j.taskMeta.pageIndex, {
+                customHighlights: j.taskMeta.customHighlights,
+                skipReload: j.taskMeta.skipReload
+              });
+              restoredAny = true;
+            }
+            continue;
+          }
+          if (j.status === 'running') j.status = 'queued';
+          if (j.status === 'queued' && !FolioLibraryState.pipelineQueue.some(x => x.jobId === j.jobId)) {
+            j.stageLabel = '已從斷點恢復，自動接續生成...';
+            FolioLibraryState.pipelineQueue.push(j);
+            restoredAny = true;
+          }
+        }
+        if (restoredAny) {
+          renderPipelineMonitor();
+          processPipelineQueue();
+          showToast('偵測到未完成的 AI 任務，已自動接續執行');
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') resumePendingPipelineJobs();
+      });
+      window.addEventListener('online', resumePendingPipelineJobs);
+      window.addEventListener('pageshow', resumePendingPipelineJobs);
 
       /* ----- Dynamic Book Loader into Reader Engine ----- */
       function rebuildDrawerTocTracks() {
@@ -13594,6 +13803,13 @@ ${textRes.body || ''}
         FolioLibraryState.activeBookId = bookId;
 
         const pages = bookObj.pages || [];
+        if (Array.isArray(bookObj.toc) && bookObj.toc.length) {
+          bookObj.toc = bookObj.toc.filter(ch => {
+            const matchesPage = pages.some(p => ch.id && p.tocId === ch.id);
+            const inRange = (Number(ch.startPage) || 1) >= 1 && (Number(ch.startPage) || 1) <= pages.length;
+            return pages.length > 0 && (matchesPage || inRange);
+          });
+        }
         const isCompleted = Boolean(bookObj.meta.isCompleted);
         const isPdfBook = bookObj.meta?.bookType === 'pdf';
         const isEpubBook = bookObj.meta?.bookType === 'epub';
@@ -14373,6 +14589,41 @@ ${plainProse}
           return;
         }
 
+        // Reconcile TOC chapters whenever a page is removed
+        const reconcileBookTocAfterPageRemoval = (bookObj, removedIdx) => {
+          if (!bookObj || !Array.isArray(bookObj.toc)) return;
+          const oldPages = Array.isArray(bookObj.pages) ? bookObj.pages : [];
+          const oldLen = oldPages.length;
+          const tocIdsSet = new Set(bookObj.toc.map(c => c.id).filter(Boolean));
+          const sortedStarts = bookObj.toc
+            .map((c, idx) => ({ idx, start: Math.max(0, (Number(c.startPage) || 1) - 1) }))
+            .sort((a, b) => a.start - b.start);
+
+          const nextToc = [];
+          bookObj.toc.forEach(ch => {
+            const chStart = Math.max(0, (Number(ch.startPage) || 1) - 1);
+            const nextEntry = sortedStarts.find(s => s.start > chStart);
+            const chEnd = nextEntry ? nextEntry.start : oldLen;
+            const survivingOldIndices = [];
+            for (let i = 0; i < oldLen; i++) {
+              if (i === removedIdx) continue;
+              const pg = oldPages[i];
+              const hasExplicitOtherToc = Boolean(pg && pg.tocId && tocIdsSet.has(pg.tocId) && pg.tocId !== ch.id);
+              const matchesById = Boolean(ch.id && pg && pg.tocId === ch.id);
+              const matchesByRange = !hasExplicitOtherToc && i >= chStart && i < chEnd;
+              if (matchesById || matchesByRange) {
+                survivingOldIndices.push(i);
+              }
+            }
+            if (survivingOldIndices.length > 0) {
+              const firstOld = survivingOldIndices[0];
+              const newIdx = firstOld > removedIdx ? firstOld - 1 : firstOld;
+              nextToc.push(Object.assign({}, ch, { startPage: newIdx + 1 }));
+            }
+          });
+          bookObj.toc = nextToc;
+        };
+
         // Delete Entire Page
         const delPageBtn = e.target.closest('[data-del-content-page]');
         if (delPageBtn) {
@@ -14381,6 +14632,7 @@ ${plainProse}
           const bookObj = FolioLibraryState.loadLocalBook(bookId);
           if (!bookObj || !bookObj.pages?.[cIdx]) return;
           if (!confirm(`確定要刪除第 ${bookObj.pages[cIdx].folio} 頁的全部本文與編註嗎？`)) return;
+          reconcileBookTocAfterPageRemoval(bookObj, cIdx);
           bookObj.pages.splice(cIdx, 1);
           bookObj.pages.forEach((p, idx) => { p.pageIndex = idx; });
           if (bookObj.pages.length === 0 || cIdx >= bookObj.pages.length) {
@@ -14393,7 +14645,7 @@ ${plainProse}
           FolioLibraryState.saveLocalCache();
           if (typeof renderBookshelfGridFn === 'function') renderBookshelfGridFn(FolioLibraryState.index);
           loadBookIntoReader(bookId, bookObj.pages.length ? Math.max(0, cIdx - 1) : null, { skipCloud: true });
-          FolioCloud.post('replaceBookPages', { bookId, pages: bookObj.pages }).catch(() => {});
+          FolioCloud.post('replaceBookPages', { bookId, pages: bookObj.pages, toc: bookObj.toc }).catch(() => {});
           showToast('已刪除該書頁');
           return;
         }
@@ -16247,7 +16499,8 @@ ${plainProse}
         openStudioModal('collections-modal');
       },
       onSpreadChanged: recordLastReadProgress,
-      onJobQueued: () => {
+      onJobQueued: (job) => {
+        if (job) FolioJobStore.save(job);
         renderPipelineMonitor();
         processPipelineQueue();
       }
@@ -18037,6 +18290,13 @@ ${plainProse}
           bookTitle: meta.title,
           folio: `AI 解析 P.${page.folio}`,
           stageLabel: isPdf ? '對齊 PDF 幾何區塊與句級轉錄中...' : '接收 EPUB 原文與建立深度考據解析中...',
+          taskMeta: {
+            kind: 'enrichPage',
+            bookId,
+            pageIndex: contentIdx,
+            customHighlights: opts.customHighlights || null,
+            skipReload: Boolean(opts.skipReload)
+          },
           run: async (setProgress) => {
             let plainProse = '';
             let blocksOut = [];
@@ -18431,6 +18691,7 @@ ${isChineseRuntime ? '（中文語境僅當確實出現極罕見古漢語倒裝�
       if (FolioVault.getGasUrl()) {
         syncCloudLibraryIndex().catch(() => {});
       }
+      restorePendingPipelineJobsFromDb().catch(() => {});
     })();
   </script>
 </body>
