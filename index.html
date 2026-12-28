@@ -6337,15 +6337,25 @@
       let currentIdx = 0;
       let currentMobilePage = 0;
       let mobileFlowMode = 'scroll'; // 'scroll' | 'flip'
+      const isMobileViewport = () => window.innerWidth <= 720;
       let textVisible = true;
       let userManualFontOverride = localStorage.getItem('folio_font_manual') === 'true';
-      let bodyFontSize = Math.max(7.2, Math.min(42.0, Number(localStorage.getItem('folio_body_font_size')) || 11.2));
+      let bodyFontSize = isMobileViewport()
+        ? Math.max(7.2, Math.min(42.0, Number(localStorage.getItem('folio_mob_body_font_size')) || 22.4))
+        : Math.max(7.2, Math.min(42.0, Number(localStorage.getItem('folio_body_font_size')) || 11.2));
       let textDensity = ['compact', 'standard', 'relaxed'].includes(localStorage.getItem('folio_text_density'))
         ? localStorage.getItem('folio_text_density')
         : 'standard';
       document.documentElement.dataset.textDensity = textDensity;
       document.documentElement.style.setProperty('--body-size', `${bodyFontSize}px`);
       document.documentElement.style.setProperty('--note-size', `${+(bodyFontSize * 0.875).toFixed(1)}px`);
+      if (isMobileViewport()) {
+        const mobInitTheme = localStorage.getItem('folio_mob_theme') || 'dark';
+        document.documentElement.dataset.theme = mobInitTheme;
+        document.querySelectorAll('.theme-swatch[data-set-theme]').forEach(b => {
+          b.classList.toggle('is-active', b.dataset.setTheme === mobInitTheme);
+        });
+      }
       let bookBaseH = 690;
       let magEnabled = false;
       let magWidth = 340;
@@ -6365,8 +6375,6 @@
         furtherReading: false
       };
       window._folioPageFilters = activePageFilters;
-
-      const isMobileViewport = () => window.innerWidth <= 720;
 
       function syncTranslationActiveState() {
         const active = Boolean(trOpen || fullTransBookMode);
@@ -8912,12 +8920,18 @@
           applyFontSizeCssOnly(chosen);
         }
         window._folioComputeUniformFont = computeAndApplyUniformBookFontSize;
+        window._folioApplyFontSizeCss = applyFontSizeCssOnly;
 
         const updateFontScale = delta => {
-          userManualFontOverride = true;
-          localStorage.setItem('folio_font_manual', 'true');
-          applyFontSizeCssOnly(bodyFontSize + delta);
-          localStorage.setItem('folio_body_font_size', String(bodyFontSize));
+          if (isMobileViewport()) {
+            applyFontSizeCssOnly(bodyFontSize + delta);
+            localStorage.setItem('folio_mob_body_font_size', String(bodyFontSize));
+          } else {
+            userManualFontOverride = true;
+            localStorage.setItem('folio_font_manual', 'true');
+            applyFontSizeCssOnly(bodyFontSize + delta);
+            localStorage.setItem('folio_body_font_size', String(bodyFontSize));
+          }
 
           getSurfacePair(currentIdx).forEach(surface => {
             surface.querySelectorAll('.prose-body p').forEach(p => {
@@ -9180,15 +9194,24 @@
         document.getElementById('toggle-text-density')?.addEventListener('click', cycleTextDensity);
         document.getElementById('mob-text-density')?.addEventListener('click', cycleTextDensity);
 
+        function applyReaderTheme(theme) {
+          document.documentElement.dataset.theme = theme;
+          document.querySelectorAll('.theme-swatch[data-set-theme]').forEach(b => {
+            b.classList.toggle('is-active', b.dataset.setTheme === theme);
+          });
+          window.dispatchEvent(new CustomEvent('monograph-theme', { detail: { theme } }));
+          if (magEnabled) setTimeout(refreshMagnifierClone, 60);
+        }
+        window._folioApplyReaderTheme = applyReaderTheme;
+        if (isMobileViewport()) {
+          applyReaderTheme(localStorage.getItem('folio_mob_theme') || 'dark');
+        }
+
         document.querySelectorAll('.theme-swatch[data-set-theme]').forEach(sw => {
           sw.addEventListener('click', () => {
             const theme = sw.dataset.setTheme;
-            document.documentElement.dataset.theme = theme;
-            document.querySelectorAll('.theme-swatch[data-set-theme]').forEach(b => {
-              b.classList.toggle('is-active', b.dataset.setTheme === theme);
-            });
-            window.dispatchEvent(new CustomEvent('monograph-theme', { detail: { theme } }));
-            if (magEnabled) setTimeout(refreshMagnifierClone, 60);
+            if (isMobileViewport()) localStorage.setItem('folio_mob_theme', theme);
+            applyReaderTheme(theme);
           });
         });
 
@@ -9657,6 +9680,7 @@
 
           bookStageEl.classList.remove('is-zoomed-out');
           coverShowcase.classList.add('is-fading-out');
+          if (typeof window._folioOnMobileBookEnter === 'function') window._folioOnMobileBookEnter();
         }, 820);
 
         setTimeout(() => {
@@ -9683,15 +9707,19 @@
         if (bookshelfOpen) {
           closeTranslationSticky();
           annotZoomSticky.classList.remove('is-open');
+          if (typeof window._folioOnMobileShelfReturn === 'function') window._folioOnMobileShelfReturn();
           requestAnimationFrame(layoutBookshelfHollowCenter);
           if (mobileMorePopover.classList.contains('is-open')) {
             mobileMorePopover.classList.remove('is-open');
             btnMobileMore.setAttribute('aria-expanded', 'false');
           }
-        } else if (coverShowcaseOpen) {
-          coverShowcaseOpen = false;
-          coverShowcase.classList.remove('is-open', 'is-entering-book');
-          closeCovGearPopover();
+        } else {
+          if (coverShowcaseOpen) {
+            coverShowcaseOpen = false;
+            coverShowcase.classList.remove('is-open', 'is-entering-book');
+            closeCovGearPopover();
+          }
+          if (typeof window._folioOnMobileBookEnter === 'function') window._folioOnMobileBookEnter();
         }
       }
 
@@ -10506,8 +10534,14 @@
           if (nowMobile !== wasMobile) {
             wasMobile = nowMobile;
             if (nowMobile) {
+              const mobSize = Math.max(7.2, Math.min(42.0, Number(localStorage.getItem('folio_mob_body_font_size')) || 22.4));
+              if (typeof window._folioApplyFontSizeCss === 'function') window._folioApplyFontSizeCss(mobSize);
+              if (typeof window._folioApplyReaderTheme === 'function') window._folioApplyReaderTheme(localStorage.getItem('folio_mob_theme') || 'dark');
+              if (!bookshelfOpen && typeof window._folioOnMobileBookEnter === 'function') window._folioOnMobileBookEnter();
               setActiveMobilePage(currentIdx * 2);
             } else {
+              const deskSize = Math.max(7.2, Math.min(42.0, Number(localStorage.getItem('folio_body_font_size')) || 11.2));
+              if (typeof window._folioApplyFontSizeCss === 'function') window._folioApplyFontSizeCss(deskSize);
               applyLeafLayout(Math.floor(currentMobilePage / 2), false);
             }
           }
@@ -13767,6 +13801,9 @@ ${textRes.body || ''}
         closeTranslationSticky();
         annotZoomSticky.classList.remove('is-open');
         resetSideWingState();
+        if (!bookshelfOpen && typeof window._folioOnMobileBookEnter === 'function') {
+          window._folioOnMobileBookEnter();
+        }
 
         let bookObj = FolioLibraryState.loadLocalBook(bookId);
         if (!opts.skipCloud) {
@@ -16522,6 +16559,7 @@ ${plainProse}
         let frameCount = 0;
         let bgEnabled = localStorage.getItem('folio_bg_fx_enabled') !== 'false';
         let bgKeepDeskColor = localStorage.getItem('folio_bg_keep_desk') !== 'false';
+        let bgAutoDisabledInMobileBook = false;
         let activeFxIdx = 0;
         let rafId = null;
 
@@ -16808,12 +16846,14 @@ ${plainProse}
           rafId = requestAnimationFrame(tick);
         }
 
-        function syncBgFxState() {
+        function syncBgFxState(opts = {}) {
           const curFx = BG_FX_REGISTRY[activeFxIdx];
           document.body.classList.toggle('has-bg-fx', bgEnabled);
           document.body.classList.toggle('is-bg-keep-desk', bgKeepDeskColor);
           bookshelfOverlay.dataset.bgFx = bgEnabled && curFx ? curFx.id : '';
-          localStorage.setItem('folio_bg_fx_enabled', String(bgEnabled));
+          if (!opts.skipPersist) {
+            localStorage.setItem('folio_bg_fx_enabled', String(bgEnabled));
+          }
           localStorage.setItem('folio_bg_keep_desk', String(bgKeepDeskColor));
           applyMatchingShelfTheme(curFx);
 
@@ -16857,11 +16897,27 @@ ${plainProse}
             activeFxIdx = nextIdx;
           }
           window._folioShelfThemeManual = false;
+          bgAutoDisabledInMobileBook = false;
           bgEnabled = true;
           BG_FX_REGISTRY[activeFxIdx]?.init();
           syncBgFxState();
           showToast(`已抽換背景動畫：${BG_FX_REGISTRY[activeFxIdx]?.name || '洄游魚群'}`);
         }
+
+        window._folioOnMobileBookEnter = () => {
+          if (isMobileViewport() && bgEnabled) {
+            bgAutoDisabledInMobileBook = true;
+            bgEnabled = false;
+            syncBgFxState({ skipPersist: true });
+          }
+        };
+        window._folioOnMobileShelfReturn = () => {
+          if (bgAutoDisabledInMobileBook) {
+            bgAutoDisabledInMobileBook = false;
+            bgEnabled = true;
+            syncBgFxState({ skipPersist: true });
+          }
+        };
 
         activeFxIdx = Math.floor(Math.random() * BG_FX_REGISTRY.length);
         window.addEventListener('resize', () => {
@@ -16870,6 +16926,7 @@ ${plainProse}
 
         ['toggle-bg-fx', 'shelf-bg-fx-btn', 'mob-bg-fx-toggle'].forEach(id => {
           document.getElementById(id)?.addEventListener('click', () => {
+            bgAutoDisabledInMobileBook = false;
             bgEnabled = !bgEnabled;
             syncBgFxState();
           });
