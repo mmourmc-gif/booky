@@ -1135,7 +1135,7 @@
       background: rgba(128, 128, 128, 0.05);
       border-radius: 2px;
       font-family: var(--font-body);
-      font-size: 11.5px;
+      font-size: clamp(12px, var(--body-size), 24px);
       line-height: 1.75;
       color: var(--ink-body);
     }
@@ -1456,8 +1456,6 @@
         border-radius: 4px;
       }
       .studio-modal-close::after,
-      .annot-zoom-close::after,
-      .tr-sticky-close::after,
       .annot-dismiss::after,
       .crescent-close-all-btn::after,
       .crescent-tier-collapse::after,
@@ -1476,6 +1474,12 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
+      }
+      #tr-close-btn,
+      #annot-zoom-close-btn {
+        min-width: 42px;
+        min-height: 40px;
+        margin: -4px -6px -4px 4px;
       }
       .annot-dismiss {
         position: relative;
@@ -1589,7 +1593,7 @@
        ========================================================= */
     .translation-sticky {
       position: fixed;
-      z-index: 180;
+      z-index: 225;
       background: var(--card-bg);
       border: 1px solid var(--ink-hairline);
       border-radius: 2px;
@@ -1610,7 +1614,7 @@
     .translation-sticky::before { top: -1px; left: -1px; border-width: 1.5px 0 0 1.5px; }
     .translation-sticky::after  { bottom: -1px; right: -1px; border-width: 0 1.5px 1.5px 0; }
 
-    .tr-sticky-header { display: flex; align-items: center; gap: 6px; padding-bottom: 7px; margin-bottom: 9px; border-bottom: 1px dashed var(--ink-hairline); cursor: grab; user-select: none; touch-action: none; flex-shrink: 0; }
+    .tr-sticky-header { display: flex; align-items: center; gap: 8px; padding-bottom: 7px; margin-bottom: 9px; border-bottom: 1px dashed var(--ink-hairline); cursor: grab; user-select: none; touch-action: none; flex-shrink: 0; }
     .tr-sticky-header:active { cursor: grabbing; }
     .tr-sticky-title { font-family: var(--font-zh); font-weight: 500; font-size: 10.5px; color: var(--accent-blue); }
     .tr-sticky-code { font-family: var(--font-body); font-size: 9px; font-weight: 700; color: var(--accent-red); letter-spacing: 0.06em; margin-left: auto; }
@@ -1649,7 +1653,7 @@
        ========================================================= */
     .annot-zoom-sticky {
       position: fixed;
-      z-index: 190;
+      z-index: 226;
       background: var(--card-bg);
       border: 1px solid var(--ink-hairline);
       border-radius: 2px;
@@ -1671,7 +1675,7 @@
     .annot-zoom-sticky::before { top: -1px; left: -1px; border-width: 1.5px 0 0 1.5px; }
     .annot-zoom-sticky::after  { bottom: -1px; right: -1px; border-width: 0 1.5px 1.5px 0; }
 
-    .annot-zoom-header { display: flex; align-items: center; gap: 6px; padding-bottom: 7px; margin-bottom: 10px; border-bottom: 1px dashed var(--ink-hairline); cursor: grab; user-select: none; touch-action: none; flex-shrink: 0; }
+    .annot-zoom-header { display: flex; align-items: center; gap: 8px; padding-bottom: 7px; margin-bottom: 10px; border-bottom: 1px dashed var(--ink-hairline); cursor: grab; user-select: none; touch-action: none; flex-shrink: 0; }
     .annot-zoom-header:active { cursor: grabbing; }
     .annot-zoom-title { font-family: var(--font-zh); font-weight: 500; font-size: 10.5px; color: var(--accent-blue); }
     .annot-zoom-code { font-family: var(--font-body); font-size: 9px; font-weight: 700; color: var(--accent-red); letter-spacing: 0.06em; margin-left: auto; }
@@ -3941,7 +3945,7 @@
       max-width: 740px;
       margin: 0 auto;
       font-family: var(--font-body);
-      font-size: clamp(13px, 1.5vw, 15px);
+      font-size: clamp(13px, var(--body-size), 24px);
       line-height: 1.78;
       color: var(--ink-body);
     }
@@ -4366,8 +4370,8 @@
       padding: 6px 8px;
       background: rgba(128, 128, 128, 0.08);
       border-left: 2px solid var(--accent-blue);
-      font-size: 10px;
-      line-height: 1.5;
+      font-size: clamp(10.5px, calc(var(--body-size) * 0.92), 20px);
+      line-height: 1.55;
       color: var(--ink-note);
       max-height: 150px;
       overflow-y: auto;
@@ -4557,8 +4561,8 @@
       background: rgba(128, 128, 128, 0.06);
       border-left: 2px solid var(--accent-blue);
       font-family: var(--font-zh);
-      font-size: 10.5px;
-      line-height: 1.55;
+      font-size: clamp(11.5px, var(--body-size), 26px);
+      line-height: 1.65;
       color: var(--ink-body);
     }
     .page-qa-q {
@@ -4579,7 +4583,7 @@
       border-radius: 99px;
       padding: 5px 10px;
       font-family: var(--font-zh);
-      font-size: 10.5px;
+      font-size: 11px;
       color: var(--ink-body);
       cursor: pointer;
     }
@@ -4594,10 +4598,10 @@
       border-left: 2.5px solid var(--accent-red);
       background: rgba(128, 128, 128, 0.07);
       font-family: var(--font-body);
-      font-size: 11px;
-      line-height: 1.5;
+      font-size: clamp(11.5px, var(--body-size), 22px);
+      line-height: 1.55;
       color: var(--ink-heading);
-      max-height: 110px;
+      max-height: 120px;
       overflow-y: auto;
     }
 
@@ -4689,8 +4693,8 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      font-size: 11px;
-      line-height: 1.55;
+      font-size: clamp(11.5px, var(--body-size), 24px);
+      line-height: 1.62;
     }
     .col-item-head {
       display: flex;
@@ -4699,7 +4703,7 @@
       gap: 6px;
       padding-bottom: 5px;
       border-bottom: 1px dashed var(--ink-hairline);
-      font-size: 9.5px;
+      font-size: 0.85em;
       color: var(--ink-faint);
     }
     .col-item-tag {
@@ -4712,7 +4716,7 @@
       padding-left: 7px;
       border-left: 2px solid var(--accent-yellow);
       font-family: var(--font-body);
-      font-size: 10.5px;
+      font-size: 0.96em;
       color: var(--ink-heading);
     }
     .col-item-actions {
@@ -4848,8 +4852,8 @@
       position: absolute;
       bottom: 108px;
       z-index: 40;
-      width: min(86%, 300px);
-      max-height: 260px;
+      width: min(92vw, 420px);
+      max-height: min(64vh, 440px);
       overflow-y: auto;
       background: var(--card-bg);
       border: 1px solid var(--ink-hairline);
@@ -5083,15 +5087,15 @@
       border-left: 2px solid var(--accent-red);
       background: rgba(214, 40, 40, 0.05);
       font-family: var(--font-note-zh);
-      font-size: 10.5px;
-      line-height: 1.55;
+      font-size: var(--note-size);
+      line-height: 1.58;
       color: var(--ink-body);
       text-indent: 0 !important;
       text-align: left;
     }
     .inline-user-note-well .un-tag {
       font-family: var(--font-body);
-      font-size: 8.5px;
+      font-size: max(9px, 0.78em);
       font-weight: 700;
       color: var(--accent-red);
       letter-spacing: 0.06em;
@@ -5104,8 +5108,8 @@
       border: 1px dashed var(--ink-hairline);
       background: rgba(128, 128, 128, 0.05);
       font-family: var(--font-zh);
-      font-size: 10.2px;
-      line-height: 1.55;
+      font-size: var(--note-size);
+      line-height: 1.6;
     }
     .page-bm-ribbon-badge {
       position: absolute;
@@ -5171,12 +5175,12 @@
       border-left: 2.5px solid var(--accent-red);
       background: rgba(214, 40, 40, 0.055);
       font-family: var(--font-note-zh);
-      font-size: 10.6px;
-      line-height: 1.55;
+      font-size: var(--note-size);
+      line-height: 1.58;
       color: var(--ink-body);
       text-indent: 0 !important;
       text-align: left;
-      max-width: 310px;
+      max-width: 360px;
       border-radius: 0 2px 2px 0;
     }
     .inline-user-note-head {
@@ -5225,7 +5229,7 @@
       background: rgba(128, 128, 128, 0.05);
       border-radius: 2px;
       font-family: var(--font-zh);
-      font-size: 12.5px;
+      font-size: clamp(12.5px, var(--body-size), 28px);
       line-height: 1.78;
     }
   </style>
@@ -7329,8 +7333,8 @@
             lbBtn.innerHTML = `<svg viewBox="0 0 16 16"><path d="M6.5 11h3M7 13h2M5.5 9.5A3.5 3.5 0 1 1 10.5 9.5c-.5.5-.8 1-.8 1.5H6.3c0-.5-.3-1-.8-1.5z"/></svg>`;
             const lbPop = document.createElement('div');
             lbPop.className = 'lightbulb-qa-popover';
-            lbPop.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px dashed var(--ink-hairline);padding-bottom:4px;font-size:10.5px;font-weight:700;color:var(--accent-blue);"><span>本頁問答紀錄 (${standaloneQas.length})</span><div style="display:flex;gap:4px;"><button type="button" class="annot-dismiss" data-lb-expand="1" title="全畫面放大檢視">⤢</button><button type="button" class="annot-dismiss" onclick="this.closest('.lightbulb-qa-popover').classList.remove('is-open')">×</button></div></div>`
-              + standaloneQas.map(q => `<div class="page-qa-card">${q.quote ? `<div style="font-size:9.5px;color:var(--accent-red);margin-bottom:3px;border-left:2px solid var(--accent-yellow);padding-left:5px;">「${escapeHtml(q.quote)}」</div>` : ''}<div class="page-qa-q">Q：${escapeHtml(q.question || q.askType || '')}</div><div>${escapeHtml(q.answer || '')}</div></div>`).join('');
+            lbPop.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px dashed var(--ink-hairline);padding-bottom:4px;font-size:clamp(11px, calc(var(--body-size) * 0.95), 22px);font-weight:700;color:var(--accent-blue);"><span>本頁問答紀錄 (${standaloneQas.length})</span><div style="display:flex;gap:4px;"><button type="button" class="annot-dismiss" data-lb-expand="1" title="全畫面放大檢視">⤢</button><button type="button" class="annot-dismiss" onclick="this.closest('.lightbulb-qa-popover').classList.remove('is-open')">×</button></div></div>`
+              + standaloneQas.map(q => `<div class="page-qa-card">${q.quote ? `<div style="font-size:0.88em;color:var(--accent-red);margin-bottom:4px;border-left:2px solid var(--accent-yellow);padding-left:6px;">「${escapeHtml(q.quote)}」</div>` : ''}<div class="page-qa-q">Q：${escapeHtml(q.question || q.askType || '')}</div><div>${escapeHtml(q.answer || '')}</div></div>`).join('');
             lbPop.querySelector('[data-lb-expand]').addEventListener('click', e => {
               e.stopPropagation();
               lbPop.classList.remove('is-open');
@@ -8539,10 +8543,10 @@
             if (!wasOpen) {
               const w = Math.round(window.innerWidth * 0.92);
               trSticky.style.width = `${w}px`;
-              trSticky.style.height = `${Math.round(window.innerHeight * 0.48)}px`;
+              trSticky.style.height = `${Math.round(window.innerHeight * 0.45)}px`;
               trSticky.style.left = `${Math.round(window.innerWidth * 0.04)}px`;
               trSticky.style.right = 'auto';
-              trSticky.style.top = '58px';
+              trSticky.style.top = '66px';
             }
             trSticky.classList.add('is-open');
             return;
@@ -8647,7 +8651,7 @@
         trDragHandle.addEventListener('pointermove', e => {
           if (!dragState) return;
           trSticky.style.left = `${Math.max(8, Math.min(window.innerWidth - 100, e.clientX - dragState.dx))}px`;
-          trSticky.style.top = `${Math.max(52, Math.min(window.innerHeight - 60, e.clientY - dragState.dy))}px`;
+          trSticky.style.top = `${Math.max(60, Math.min(window.innerHeight - 60, e.clientY - dragState.dy))}px`;
         });
         trDragHandle.addEventListener('pointerup', () => { dragState = null; });
         trDragHandle.addEventListener('pointercancel', () => { dragState = null; });
@@ -8950,16 +8954,16 @@
         const initW = Math.max(Math.min(360, maxW), Math.min(maxW, Math.round(window.innerWidth * 0.44)));
         annotZoomSticky.style.width = `${initW}px`;
         annotZoomSticky.style.height = 'auto';
-        annotZoomSticky.style.setProperty('--zoom-note-size', `${Math.max(13, +(initW / 26).toFixed(1))}px`);
+        annotZoomSticky.style.setProperty('--zoom-note-size', `${Math.max(bodyFontSize + 1.5, Math.min(28, +(initW / 24).toFixed(1)))}px`);
 
         const left = Math.max(12, Math.min(window.innerWidth - initW - 12, Math.round((window.innerWidth - initW) / 2)));
         annotZoomSticky.style.left = `${left}px`;
-        annotZoomSticky.style.top = '64px';
+        annotZoomSticky.style.top = '66px';
 
         annotZoomSticky.classList.add('is-open');
         const measuredH = Math.min(Math.round(window.innerHeight * 0.8), Math.max(220, annotZoomSticky.scrollHeight + 10));
         annotZoomSticky.style.height = `${measuredH}px`;
-        annotZoomSticky.style.top = `${Math.max(58, Math.round((window.innerHeight - measuredH) / 2))}px`;
+        annotZoomSticky.style.top = `${Math.max(64, Math.round((window.innerHeight - measuredH) / 2))}px`;
       }
 
       function initAnnotZoomInteractions() {
@@ -8974,10 +8978,10 @@
           annotZoomSticky.style.width = `${targetW}px`;
           annotZoomSticky.style.height = 'auto';
           annotZoomSticky.style.left = `${Math.round((window.innerWidth - targetW) / 2)}px`;
-          annotZoomSticky.style.setProperty('--zoom-note-size', `${Math.max(11.5, Math.min(24, +(targetW / 24).toFixed(1)))}px`);
+          annotZoomSticky.style.setProperty('--zoom-note-size', `${Math.max(bodyFontSize, Math.min(28, +(targetW / 24).toFixed(1)))}px`);
         });
         bindTouchResizeGrip(annotZoomSticky, document.getElementById('annot-zoom-resize-grip'), w => {
-          annotZoomSticky.style.setProperty('--zoom-note-size', `${Math.max(11.5, Math.min(24, +(w / 24).toFixed(1)))}px`);
+          annotZoomSticky.style.setProperty('--zoom-note-size', `${Math.max(bodyFontSize, Math.min(28, +(w / 24).toFixed(1)))}px`);
         });
 
         let dragState = null;
@@ -8990,7 +8994,7 @@
         annotZoomDragHandle.addEventListener('pointermove', e => {
           if (!dragState) return;
           annotZoomSticky.style.left = `${Math.max(8, Math.min(window.innerWidth - 120, e.clientX - dragState.dx))}px`;
-          annotZoomSticky.style.top = `${Math.max(52, Math.min(window.innerHeight - 60, e.clientY - dragState.dy))}px`;
+          annotZoomSticky.style.top = `${Math.max(60, Math.min(window.innerHeight - 60, e.clientY - dragState.dy))}px`;
         });
         annotZoomDragHandle.addEventListener('pointerup', () => { dragState = null; });
         annotZoomDragHandle.addEventListener('pointercancel', () => { dragState = null; });
@@ -9001,7 +9005,7 @@
             for (const entry of entries) {
               const w = entry.contentRect.width;
               if (w > 0) {
-                const scaledSize = Math.max(11.5, Math.min(24, +(w / 24).toFixed(1)));
+                const scaledSize = Math.max(bodyFontSize, Math.min(28, +(w / 24).toFixed(1)));
                 annotZoomSticky.style.setProperty('--zoom-note-size', `${scaledSize}px`);
               }
             }
@@ -14610,14 +14614,14 @@ ${textRes.body || ''}
 
         const prevRevealedBareKeys = new Set();
         if (opts.preserveNotesState) {
-          spreadNoteState.forEach(st => {
-            if (!st || !st.revealed) return;
-            st.revealed.forEach(scoped => {
+          const curSt = spreadNoteState[currentIdx];
+          if (curSt && curSt.revealed) {
+            curSt.revealed.forEach(scoped => {
               const s = String(scoped);
               const bare = s.includes(':') ? s.split(':').slice(1).join(':') : s;
               if (bare) prevRevealedBareKeys.add(bare);
             });
-          });
+          }
         }
 
         N = SPREADS.length;
@@ -14630,8 +14634,6 @@ ${textRes.body || ''}
               const bare = sk.split(':').slice(1).join(':');
               if (prevRevealedBareKeys.has(bare)) revealed.add(sk);
             });
-          } else if (keys[0]) {
-            revealed.add(keys[0]);
           }
           spreadNoteState.push({ orderedKeys: keys, revealed });
         });
@@ -16724,7 +16726,7 @@ ${plainProse}
             const card = document.createElement('div');
             card.className = 'lb-full-card';
             card.innerHTML = `
-              ${q.quote ? `<div style="font-size:10.5px;color:var(--accent-red);margin-bottom:6px;border-left:2.5px solid var(--accent-yellow);padding-left:8px;">「${escapeHtml(q.quote)}」</div>` : ''}
+              ${q.quote ? `<div style="font-size:0.9em;color:var(--accent-red);margin-bottom:6px;border-left:2.5px solid var(--accent-yellow);padding-left:8px;">「${escapeHtml(q.quote)}」</div>` : ''}
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
                 <strong style="color:var(--accent-blue);">Q：${escapeHtml(q.question || q.askType || '')}</strong>
                 <button type="button" class="studio-btn" data-del-lb-qa="${q.id}" style="padding:2px 8px;font-size:10px;">刪除</button>
@@ -16934,7 +16936,7 @@ ${plainProse}
           if (activeColTab === 'hearts') {
             const kindLbl = it.sourceKind === 'translation' ? '譯文' : (it.sourceKind === 'note' ? '編註' : (it.sourceKind === 'lexicon' ? '註釋' : '原文'));
             card.innerHTML = `${headHtml}
-              <div style="font-size:9.5px;color:var(--accent-red);font-weight:700;">♥ 來自${kindLbl}</div>
+              <div style="font-size:0.85em;color:var(--accent-red);font-weight:700;">♥ 來自${kindLbl}</div>
               <div class="col-item-quote">「${highlightSnippet(it.quote, q)}」</div>
               <div class="col-item-actions">
                 <button class="studio-btn" type="button" data-go-page="1" style="padding:3px 8px;font-size:10px;">前往該頁</button>
@@ -16954,9 +16956,9 @@ ${plainProse}
             const titleTxt = it.zhHead || it.title || '';
             const plainBody = (it.body || '').replace(/<[^>]+>/g, ' ').trim();
             card.innerHTML = `${headHtml}
-              <div style="font-weight:700;color:var(--accent-blue);">${highlightSnippet(titleTxt, q)} <span style="font-size:9px;color:var(--ink-faint);">(${escapeHtml(it.category || it.type)})</span></div>
+              <div style="font-weight:700;color:var(--accent-blue);">${highlightSnippet(titleTxt, q)} <span style="font-size:0.82em;color:var(--ink-faint);">(${escapeHtml(it.category || it.type)})</span></div>
               ${it.svg ? `<div style="max-height:80px;overflow:hidden;">${it.svg}</div>` : ''}
-              <div style="font-size:10.5px;color:var(--ink-body);">${highlightSnippet(plainBody, q)}</div>
+              <div style="font-size:0.96em;color:var(--ink-body);">${highlightSnippet(plainBody, q)}</div>
               <div class="col-item-actions">
                 <button class="studio-btn" type="button" data-go-note="1" style="padding:3px 8px;font-size:10px;">跳至原頁展開</button>
               </div>`;
@@ -16964,14 +16966,14 @@ ${plainProse}
           } else if (activeColTab === 'lexicon') {
             card.innerHTML = `${headHtml}
               <div style="display:flex;align-items:baseline;gap:6px;">
-                <strong style="font-size:12.5px;color:var(--ink-heading);">${highlightSnippet(it.surfaceWord || it.lexKey, q)}</strong>
+                <strong style="font-size:1.1em;color:var(--ink-heading);">${highlightSnippet(it.surfaceWord || it.lexKey, q)}</strong>
                 <span style="color:var(--accent-red);font-weight:700;">${highlightSnippet(it.zhWord, q)}</span>
                 <button class="studio-btn" type="button" data-pronounce="1" style="margin-left:auto;padding:2px 6px;font-size:10px;" aria-label="朗讀"><svg viewBox="0 0 16 16" style="width:12px;height:12px;"><polygon points="3,6 6.5,6 10,3 10,13 6.5,10 3,10"/><path d="M12 5.5a3.5 3.5 0 0 1 0 5"/></svg></button>
               </div>
               <div style="font-family:'p22-franklin-caslon', sans-serif;font-weight:400;font-style:normal;color:var(--accent-blue);">${highlightSnippet(it.enDef, q)}</div>
-              ${it.enDefZh ? `<div style="font-size:10px;color:var(--ink-note);">${highlightSnippet(it.enDefZh, q)}</div>` : ''}
-              ${it.etym || it.etymGrammar ? `<div style="font-size:9.8px;color:var(--ink-faint);">[字源文法] ${highlightSnippet((it.etym || '') + ' ' + (it.etymGrammar || ''), q)}</div>` : ''}
-              ${it.citeOrig ? `<div class="col-item-quote" style="font-size:9.8px;">「${highlightSnippet(it.citeOrig, q)}」<br/>${highlightSnippet(it.citeZh || '', q)}<br/><span style="color:var(--accent-red);">— ${highlightSnippet(it.citeSource || '', q)}</span></div>` : ''}
+              ${it.enDefZh ? `<div style="font-size:0.92em;color:var(--ink-note);">${highlightSnippet(it.enDefZh, q)}</div>` : ''}
+              ${it.etym || it.etymGrammar ? `<div style="font-size:0.88em;color:var(--ink-faint);">[字源文法] ${highlightSnippet((it.etym || '') + ' ' + (it.etymGrammar || ''), q)}</div>` : ''}
+              ${it.citeOrig ? `<div class="col-item-quote" style="font-size:0.9em;">「${highlightSnippet(it.citeOrig, q)}」<br/>${highlightSnippet(it.citeZh || '', q)}<br/><span style="color:var(--accent-red);">— ${highlightSnippet(it.citeSource || '', q)}</span></div>` : ''}
               <div class="col-item-actions">
                 <button class="studio-btn" type="button" data-go-page="1" style="padding:3px 8px;font-size:10px;">前往原頁</button>
               </div>`;
@@ -17032,7 +17034,7 @@ ${plainProse}
             card.innerHTML = `${headHtml}
               ${it.quote ? `<div class="col-item-quote">「${highlightSnippet(it.quote, q)}」</div>` : ''}
               <div style="font-weight:700;color:var(--accent-blue);">Q：${highlightSnippet(it.question || it.askType, q)}</div>
-              <div style="font-size:10.5px;">${highlightSnippet(it.answer || '', q)}</div>
+              <div style="font-size:0.96em;">${highlightSnippet(it.answer || '', q)}</div>
               <div class="col-item-actions">
                 <button class="studio-btn" type="button" data-go-page="1" style="padding:3px 8px;font-size:10px;">前往原頁</button>
                 <button class="studio-btn" type="button" data-del-qa="1" style="padding:3px 8px;font-size:10px;">刪除</button>
@@ -17051,7 +17053,7 @@ ${plainProse}
           } else if (activeColTab === 'furtherReading') {
             card.innerHTML = `${headHtml}
               <div style="font-weight:700;color:var(--ink-heading);">${highlightSnippet(it.title, q)}</div>
-              <div style="font-size:10px;color:var(--accent-blue);">${highlightSnippet(it.author || '', q)} · ${escapeHtml(it.kind || '')}</div>
+              <div style="font-size:0.9em;color:var(--accent-blue);">${highlightSnippet(it.author || '', q)} · ${escapeHtml(it.kind || '')}</div>
               <div>${highlightSnippet(it.reason || '', q)}</div>
               <div class="col-item-actions">
                 <button class="studio-btn" type="button" data-go-page="1" style="padding:3px 8px;font-size:10px;">查看出處頁</button>
